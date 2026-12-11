@@ -38,7 +38,10 @@ The app ships in **Argentine Spanish by default**, with an English switch in Set
 - Video or GIF → animated WebP, trimmed to 10 seconds.
 - Adaptive ladder: **15 fps/q78 → 12/q64 → 10/q52 → 8/q42 → 8/q32 → 8/q24**, stopping under 500 KB.
 - **Live motion preview** of the selected trim plus an **estimated final size meter** before encoding.
-- Fit/crop, margin, filmstrip-free playback with play/pause, per-pass progress, final KB readout.
+- **Fill / zoom / pan** the video up to the full 512 canvas, then place **static layers on top**:
+  images/stickers, text and emoji. Each layer can be dragged, resized, rotated and (images) faded;
+  text has fill, stroke, weight and rotation. Layers are baked into **every** encoded frame.
+- Fit/crop, margin, play/pause, per-pass progress, final KB readout.
 - Pure-JVM **animated WebP muxer** (no NDK/FFmpeg): each frame comes from Android's still-image WebP
   encoder and is packed into a spec-correct RIFF `ANIM`/`ANMF` container.
 
@@ -144,6 +147,8 @@ frame back out as a still image.
 - Argentine Spanish is the default; Settings → Idioma switches to English instantly and is persisted.
 - Animated WebP import is not supported (video/GIF only). Existing animated stickers can still be
   previewed and used as tray icons.
+- Overlay images are placed as-is: images without transparency become a rectangular layer. Text/image
+  layers are static and always render above the animation.
 - GIF decoding uses Android's legacy `Movie` decoder; unusual disposal-method GIFs may show artifacts.
 - ML Kit Subject Segmentation is an unbundled model (downloaded by Play services). If it is not
   available, Stickered falls back to the bundled offline person-segmentation model.

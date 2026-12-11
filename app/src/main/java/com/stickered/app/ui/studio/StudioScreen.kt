@@ -3,6 +3,7 @@ package com.stickered.app.ui.studio
 import com.stickered.app.ui.i18n.tr
 
 import com.stickered.app.ui.i18n.AppText
+import com.stickered.app.ui.i18n.LocalStrings
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -131,6 +132,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
     }
 
     val state by session.state.collectAsStateWithLifecycle()
+    val strings = LocalStrings.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -375,7 +377,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
 
                     StudioTool.TEXT -> TextPanel(
                         state = state,
-                        onAdd = { session.addText() },
+                        onAdd = { session.addText(strings.t("Your text")) },
                         onSelect = { session.selectText(it) },
                         onUpdate = { session.updateText(it) },
                         onDelete = { session.deleteText(it) },

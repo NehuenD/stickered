@@ -132,6 +132,7 @@ private val esArRules = listOf(
         "Hasta ${match(it, 1)} caracteres. Los usan los lectores de pantalla de WhatsApp."
     },
     rule("^Brush (\\d+)px$") { "Pincel ${match(it, 1)}px" },
+    rule("^Image (\\d+)$") { "Imagen ${match(it, 1)}" },
     rule("^Text (\\d+)$") { "Texto ${match(it, 1)}" },
     rule("^Stickers \\((\\d+)/30\\)$") { "Stickers (${match(it, 1)}/30)" },
     rule("^(\\d+) × (\\d+) \\(24–512 allowed\\)$") {
@@ -431,6 +432,21 @@ private val esArTranslations = mapOf(
     "≤ 500 KB, ≤ 10 s, frames ≥ 8 ms" to "≤ 500 KB, ≤ 10 s, cuadros ≥ 8 ms",
     "1 to 3 per sticker" to "De 1 a 3 por sticker",
     "125 static / 255 animated chars" to "125 estático / 255 animado",
+    "Image" to "Imagen",
+    "Video" to "Video",
+    "Opacity" to "Opacidad",
+    "Center" to "Centrar",
+    "Fill frame" to "Rellenar",
+    "Remove layer" to "Eliminar capa",
+    "Add image" to "Agregar imagen",
+    "Add emoji" to "Agregar emoji",
+    "Your text" to "Tu texto",
+    "No layers yet. Add an image, text or emoji." to
+        "Todavía no hay capas. Agregá una imagen, texto o emoji.",
+    "Select a layer to edit it. Drag on the preview to move the selected layer; with nothing selected, you pan the video." to
+        "Elegí una capa para editarla. Arrastrá en la vista previa para mover la capa elegida; si no hay ninguna, movés el video.",
+    "Drag on the preview to move the selected layer. With nothing selected, you move the video." to
+        "Arrastrá en la vista previa para mover la capa elegida. Si no hay ninguna, movés el video.",
     "Max animation" to "Animación máxima",
     "10 seconds" to "10 segundos",
     "No emoji assigned" to "Sin emoji asignado",

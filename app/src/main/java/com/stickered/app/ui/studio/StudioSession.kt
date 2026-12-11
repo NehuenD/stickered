@@ -208,13 +208,13 @@ class StudioSession(
         }
     }
 
-    fun addText() {
+    fun addText(defaultText: String = "Your text") {
         val layer = TextLayer(
             id = UUID.randomUUID().toString(),
-            text = "Your text",
+            text = defaultText,
             x = 0.5f,
             y = 0.5f,
-            sizePx = textLayerDefaultSize("Your text"),
+            sizePx = textLayerDefaultSize(defaultText),
             color = 0xFFFFFFFF.toInt(),
             strokeColor = 0xFF171614.toInt(),
             strokeWidth = 6f,

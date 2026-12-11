@@ -8,8 +8,13 @@ import com.stickered.app.data.StickerPack
 import com.stickered.app.media.AnimatedEncoder
 import com.stickered.app.media.FrameSource
 import com.stickered.app.media.FrameSourceFactory
+import com.stickered.app.media.ImageOps
 import com.stickered.app.media.StickerEncoder
+import com.stickered.app.studio.ImageOverlay
+import com.stickered.app.studio.StickerRenderer
 import com.stickered.app.studio.StickerDraftFactory
+import com.stickered.app.studio.TextLayer
+import com.stickered.app.studio.textLayerDefaultSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +30,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
+import java.util.UUID
 
 data class AnimatedUiState(
     val loading: Boolean = true,
@@ -34,6 +40,17 @@ data class AnimatedUiState(
     val trimEnd: Long = 0L,
     val fitMode: StickerEncoder.FitMode = StickerEncoder.FitMode.FIT,
     val margin: Int = 16,
+    val contentScale: Float = 1f,
+    val offsetX: Float = 0f,
+    val offsetY: Float = 0f,
+    val previewOffsetX: Float = 0f,
+    val previewOffsetY: Float = 0f,
+    val previewScale: Float = 1f,
+    val imageOverlays: List<ImageOverlay> = emptyList(),
+    val textLayers: List<TextLayer> = emptyList(),
+    val selectedImageId: String? = null,
+    val selectedTextId: String? = null,
+    val overlayLoading: Boolean = false,
     val thumbs: List<Bitmap> = emptyList(),
     val previewFrames: List<Bitmap> = emptyList(),
     val previewLoading: Boolean = false,
@@ -46,6 +63,9 @@ data class AnimatedUiState(
     val warning: String? = null,
 ) {
     val selectedMs: Long get() = (trimEnd - trimStart).coerceAtLeast(0L)
+    val selectedImage: ImageOverlay? get() = imageOverlays.firstOrNull { it.id == selectedImageId }
+    val selectedText: TextLayer? get() = textLayers.firstOrNull { it.id == selectedTextId }
+    val hasSelection: Boolean get() = selectedImageId != null || selectedTextId != null
 }
 
 class AnimatedSession(
@@ -67,6 +87,8 @@ class AnimatedSession(
     private var encodeJob: Job? = null
     private var previewJob: Job? = null
     private var previewGeneration = 0
+    private var estimateJob: Job? = null
+    private var estimateGeneration = 0
     private val sourceMutex = Mutex()
 
     init {
@@ -111,6 +133,7 @@ class AnimatedSession(
                     margin = 16,
                 )
                 schedulePreview(immediate = true)
+                scheduleEstimate()
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
                 _state.value = AnimatedUiState(
@@ -138,6 +161,7 @@ class AnimatedSession(
         clearResult()
         _state.value = _state.value.copy(trimStart = s, trimEnd = e)
         schedulePreview()
+        scheduleEstimate()
     }
 
     fun setFit(mode: StickerEncoder.FitMode) {
@@ -145,6 +169,7 @@ class AnimatedSession(
         clearResult()
         _state.value = _state.value.copy(fitMode = mode)
         schedulePreview()
+        scheduleEstimate()
     }
 
     fun setMargin(margin: Int) {
@@ -152,6 +177,195 @@ class AnimatedSession(
         clearResult()
         _state.value = _state.value.copy(margin = margin.coerceIn(0, 96))
         schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun setContentScale(scale: Float) {
+        if (_state.value.encoding) return
+        clearResult()
+        _state.value = _state.value.copy(contentScale = scale.coerceIn(0.4f, 3f))
+        schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun panBase(deltaX: Float, deltaY: Float) {
+        if (_state.value.encoding) return
+        clearResult()
+        val state = _state.value
+        val nextX = (state.offsetX + deltaX).coerceIn(-320f, 320f)
+        val nextY = (state.offsetY + deltaY).coerceIn(-320f, 320f)
+        _state.value = state.copy(offsetX = nextX, offsetY = nextY)
+        schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun resetFraming() {
+        if (_state.value.encoding) return
+        clearResult()
+        _state.value = _state.value.copy(
+            fitMode = StickerEncoder.FitMode.FIT,
+            margin = 16,
+            contentScale = 1f,
+            offsetX = 0f,
+            offsetY = 0f,
+        )
+        schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun centerBase() {
+        if (_state.value.encoding) return
+        clearResult()
+        _state.value = _state.value.copy(offsetX = 0f, offsetY = 0f)
+        schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun fillFrame() {
+        if (_state.value.encoding) return
+        clearResult()
+        _state.value = _state.value.copy(
+            fitMode = StickerEncoder.FitMode.CROP,
+            margin = 0,
+            contentScale = 1f,
+            offsetX = 0f,
+            offsetY = 0f,
+        )
+        schedulePreview()
+        scheduleEstimate()
+    }
+
+    fun clearSelection() {
+        _state.value = _state.value.copy(selectedImageId = null, selectedTextId = null)
+    }
+
+    fun selectImage(id: String) {
+        _state.value = _state.value.copy(selectedImageId = id, selectedTextId = null)
+    }
+
+    fun selectText(id: String) {
+        _state.value = _state.value.copy(selectedTextId = id, selectedImageId = null)
+    }
+
+    fun addText(defaultText: String) {
+        clearResult()
+        val layer = TextLayer(
+            id = UUID.randomUUID().toString(),
+            text = defaultText,
+            x = 0.5f,
+            y = 0.5f,
+            sizePx = textLayerDefaultSize(defaultText),
+            color = 0xFFFFFFFF.toInt(),
+            strokeColor = 0xFF171614.toInt(),
+            strokeWidth = 6f,
+        )
+        _state.value = _state.value.copy(
+            textLayers = _state.value.textLayers + layer,
+            selectedTextId = layer.id,
+            selectedImageId = null,
+        )
+        scheduleEstimate()
+    }
+
+    fun addEmoji(emoji: String) {
+        clearResult()
+        val layer = TextLayer(
+            id = UUID.randomUUID().toString(),
+            text = emoji,
+            x = 0.5f,
+            y = 0.5f,
+            sizePx = 150f,
+            color = 0xFFFFFFFF.toInt(),
+            strokeWidth = 0f,
+            bold = false,
+        )
+        _state.value = _state.value.copy(
+            textLayers = _state.value.textLayers + layer,
+            selectedTextId = layer.id,
+            selectedImageId = null,
+        )
+        scheduleEstimate()
+    }
+
+    fun updateTextLayer(layer: TextLayer) {
+        clearResult()
+        _state.value = _state.value.copy(
+            textLayers = _state.value.textLayers.map { if (it.id == layer.id) layer else it },
+        )
+        scheduleEstimate()
+    }
+
+    fun deleteTextLayer(id: String) {
+        clearResult()
+        _state.value = _state.value.copy(
+            textLayers = _state.value.textLayers.filterNot { it.id == id },
+            selectedTextId = null,
+        )
+        scheduleEstimate()
+    }
+
+    fun addImageOverlay(uri: Uri) {
+        clearResult()
+        scope.launch {
+            _state.value = _state.value.copy(overlayLoading = true)
+            try {
+                val bitmap = withContext(Dispatchers.IO) { ImageOps.loadBitmap(context, uri, 700) }
+                val layer = ImageOverlay(id = UUID.randomUUID().toString(), bitmap = bitmap)
+                _state.value = _state.value.copy(
+                    imageOverlays = _state.value.imageOverlays + layer,
+                    selectedImageId = layer.id,
+                    selectedTextId = null,
+                    overlayLoading = false,
+                )
+                scheduleEstimate()
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                _state.value = _state.value.copy(
+                    overlayLoading = false,
+                    error = "Could not open that image: ${t.message ?: "unknown error"}",
+                )
+            }
+        }
+    }
+
+    fun updateImageOverlay(layer: ImageOverlay) {
+        clearResult()
+        _state.value = _state.value.copy(
+            imageOverlays = _state.value.imageOverlays.map { if (it.id == layer.id) layer else it },
+        )
+        scheduleEstimate()
+    }
+
+    fun deleteImageOverlay(id: String) {
+        clearResult()
+        _state.value = _state.value.copy(
+            imageOverlays = _state.value.imageOverlays.filterNot { it.id == id },
+            selectedImageId = null,
+        )
+        scheduleEstimate()
+    }
+
+    fun nudgeSelectedLayer(deltaX: Float, deltaY: Float) {
+        val state = _state.value
+        val dx = deltaX / 512f
+        val dy = deltaY / 512f
+        val image = state.selectedImage
+        val text = state.selectedText
+        when {
+            image != null -> updateImageOverlay(
+                image.copy(
+                    centerX = (image.centerX + dx).coerceIn(0f, 1f),
+                    centerY = (image.centerY + dy).coerceIn(0f, 1f),
+                ),
+            )
+            text != null -> updateTextLayer(
+                text.copy(
+                    x = (text.x + dx).coerceIn(0f, 1f),
+                    y = (text.y + dy).coerceIn(0f, 1f),
+                ),
+            )
+            else -> panBase(deltaX, deltaY)
+        }
     }
 
     fun encode() {
@@ -164,6 +378,7 @@ class AnimatedSession(
         }
         clearResult()
         previewJob?.cancel()
+        estimateJob?.cancel()
         _state.value = _state.value.copy(
             encoding = true,
             progress = 0f,
@@ -180,6 +395,11 @@ class AnimatedSession(
                             endMs = state.trimEnd,
                             fitMode = state.fitMode,
                             margin = state.margin,
+                            contentScale = state.contentScale,
+                            offsetX = state.offsetX,
+                            offsetY = state.offsetY,
+                            imageOverlays = state.imageOverlays,
+                            textLayers = state.textLayers,
                         ),
                     ) { fraction, label ->
                         _state.value = _state.value.copy(progress = fraction, progressLabel = label)
@@ -226,12 +446,14 @@ class AnimatedSession(
             if (snapshot.selectedMs < 150L) return@launch
             _state.value = _state.value.copy(previewLoading = true)
             try {
-                val result = withContext(Dispatchers.Default) { buildPreview(src, snapshot) }
+                val frames = withContext(Dispatchers.Default) { buildPreview(src, snapshot) }
                 if (generation != previewGeneration) return@launch
                 _state.value = _state.value.copy(
-                    previewFrames = result.frames,
-                    estimatedBytes = result.estimateBytes,
+                    previewFrames = frames,
                     previewLoading = false,
+                    previewOffsetX = snapshot.offsetX,
+                    previewOffsetY = snapshot.offsetY,
+                    previewScale = snapshot.contentScale,
                 )
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
@@ -242,37 +464,76 @@ class AnimatedSession(
         }
     }
 
-    private data class PreviewResult(val frames: List<Bitmap>, val estimateBytes: Long)
-
-    private suspend fun buildPreview(source: FrameSource, state: AnimatedUiState): PreviewResult =
+    private suspend fun buildPreview(source: FrameSource, state: AnimatedUiState): List<Bitmap> =
         sourceMutex.withLock {
             val duration = state.selectedMs
-            val frameCount = PREVIEW_FRAMES
-            val frames = ArrayList<Bitmap>(frameCount)
-            val sampleBytes = ArrayList<Int>(8)
-            val targetFrames = ((duration / 1000.0) * 15).roundToInt().coerceAtLeast(2)
-
-            for (index in 0 until frameCount) {
+            val frames = ArrayList<Bitmap>(PREVIEW_FRAMES)
+            for (index in 0 until PREVIEW_FRAMES) {
                 currentCoroutineContext().ensureActive()
-                val time = state.trimStart + duration * index / frameCount
+                val time = state.trimStart + duration * index / PREVIEW_FRAMES
                 val frame = source.frameAt(time) ?: continue
                 val rendered = StickerEncoder.fitToCanvas(
                     source = frame,
                     marginPx = state.margin,
                     mode = state.fitMode,
+                    contentScale = state.contentScale,
+                    offsetX = state.offsetX,
+                    offsetY = state.offsetY,
                 )
                 if (rendered !== frame) frame.recycle()
-                if (index % 6 == 0) {
-                    StickerEncoder.encodeAnimationFrame(rendered, 78)?.let { sampleBytes += it.size }
-                }
                 val scaled = Bitmap.createScaledBitmap(rendered, PREVIEW_SIZE, PREVIEW_SIZE, true)
                 rendered.recycle()
                 frames += scaled
             }
+            frames
+        }
 
-            val average = if (sampleBytes.isEmpty()) 0.0 else sampleBytes.average()
-            val estimate = if (average <= 0.0) 0L else (average * targetFrames).toLong() + 4096L
-            PreviewResult(frames, estimate)
+    private fun scheduleEstimate() {
+        estimateJob?.cancel()
+        val generation = ++estimateGeneration
+        estimateJob = scope.launch {
+            delay(400)
+            val snapshot = _state.value
+            val src = source ?: return@launch
+            if (snapshot.selectedMs < 150L) return@launch
+            try {
+                val estimate = withContext(Dispatchers.Default) { buildEstimate(src, snapshot) }
+                if (generation != estimateGeneration) return@launch
+                _state.value = _state.value.copy(estimatedBytes = estimate)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+            }
+        }
+    }
+
+    private suspend fun buildEstimate(source: FrameSource, state: AnimatedUiState): Long =
+        sourceMutex.withLock {
+            val samples = ArrayList<Int>(6)
+            val targetFrames = ((state.selectedMs / 1000.0) * 15).roundToInt().coerceAtLeast(2)
+            val sampleCount = 5
+            for (index in 0 until sampleCount) {
+                currentCoroutineContext().ensureActive()
+                val time = state.trimStart + state.selectedMs * index / sampleCount
+                val frame = source.frameAt(time) ?: continue
+                val rendered = StickerEncoder.fitToCanvas(
+                    source = frame,
+                    marginPx = state.margin,
+                    mode = state.fitMode,
+                    contentScale = state.contentScale,
+                    offsetX = state.offsetX,
+                    offsetY = state.offsetY,
+                )
+                if (rendered !== frame) frame.recycle()
+                StickerRenderer.drawOverlays(
+                    canvas = android.graphics.Canvas(rendered),
+                    images = state.imageOverlays,
+                    texts = state.textLayers,
+                )
+                StickerEncoder.encodeAnimationFrame(rendered, 78)?.let { samples += it.size }
+                rendered.recycle()
+            }
+            val average = if (samples.isEmpty()) 0.0 else samples.average()
+            if (average <= 0.0) 0L else (average * targetFrames).toLong() + 4096L
         }
 
     fun resetResult() {
@@ -284,6 +545,7 @@ class AnimatedSession(
         loadJob?.cancel()
         encodeJob?.cancel()
         previewJob?.cancel()
+        estimateJob?.cancel()
         val oldSource = source
         source = null
         scope.launch {

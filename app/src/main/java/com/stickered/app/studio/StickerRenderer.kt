@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import com.stickered.app.data.CANVAS_SIZE
 import com.stickered.app.media.StickerEncoder
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -163,8 +165,37 @@ object StickerRenderer {
         }
     }
 
-    fun drawTextLayers(canvas: Canvas, layers: List<TextLayer>) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    fun drawOverlays(canvas: Canvas, images: List<ImageOverlay>, texts: List<TextLayer>) {
+        drawImageOverlays(canvas, images)
+        drawTextLayers(canvas, texts)
+    }
+
+    fun drawImageOverlays(canvas: Canvas, overlays: List<ImageOverlay>) {
+        if (overlays.isEmpty()) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        for (layer in overlays) {
+            val bitmap = layer.bitmap
+            if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) continue
+            val maxSide = CANVAS_SIZE * layer.scale.coerceIn(0.05f, 2f)
+            val ratio = maxSide / max(bitmap.width, bitmap.height).toFloat()
+            val width = bitmap.width * ratio
+            val height = bitmap.height * ratio
+            val centerX = layer.centerX * CANVAS_SIZE
+            val centerY = layer.centerY * CANVAS_SIZE
+            paint.alpha = (layer.opacity.coerceIn(0f, 1f) * 255f).toInt()
+            canvas.save()
+            canvas.rotate(layer.rotation, centerX, centerY)
+            canvas.drawBitmap(
+                bitmap,
+                null,
+                RectF(centerX - width / 2f, centerY - height / 2f, centerX + width / 2f, centerY + height / 2f),
+                paint,
+            )
+            canvas.restore()
+        }
+    }
+
+    fun drawTextLayers(canvas: Canvas, layers: List<TextLayer>) {        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
             isSubpixelText = true
         }

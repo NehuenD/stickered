@@ -4,6 +4,9 @@ import com.stickered.app.data.ANIMATED_LIMIT_BYTES
 import com.stickered.app.data.CANVAS_SIZE
 import com.stickered.app.data.MAX_ANIMATION_MS
 import com.stickered.app.data.MIN_FRAME_MS
+import com.stickered.app.studio.ImageOverlay
+import com.stickered.app.studio.StickerRenderer
+import com.stickered.app.studio.TextLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -21,6 +24,11 @@ class AnimatedEncoder(private val source: FrameSource) {
         val endMs: Long,
         val fitMode: StickerEncoder.FitMode = StickerEncoder.FitMode.FIT,
         val margin: Int = 16,
+        val contentScale: Float = 1f,
+        val offsetX: Float = 0f,
+        val offsetY: Float = 0f,
+        val imageOverlays: List<ImageOverlay> = emptyList(),
+        val textLayers: List<TextLayer> = emptyList(),
     )
 
     data class Result(
@@ -89,8 +97,18 @@ class AnimatedEncoder(private val source: FrameSource) {
                     source = sourceFrame,
                     marginPx = margin,
                     mode = options.fitMode,
+                    contentScale = options.contentScale,
+                    offsetX = options.offsetX,
+                    offsetY = options.offsetY,
                 )
                 if (rendered !== sourceFrame) sourceFrame.recycle()
+                if (options.imageOverlays.isNotEmpty() || options.textLayers.isNotEmpty()) {
+                    StickerRenderer.drawOverlays(
+                        canvas = android.graphics.Canvas(rendered),
+                        images = options.imageOverlays,
+                        texts = options.textLayers,
+                    )
+                }
 
                 val encoded = StickerEncoder.encodeAnimationFrame(rendered, pass.quality)
                 rendered.recycle()
