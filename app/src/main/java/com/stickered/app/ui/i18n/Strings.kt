@@ -434,6 +434,7 @@ private val esArTranslations = mapOf(
     "125 static / 255 animated chars" to "125 estático / 255 animado",
     "Image" to "Imagen",
     "Video" to "Video",
+    "Video size" to "Tamaño del video",
     "Opacity" to "Opacidad",
     "Center" to "Centrar",
     "Fill frame" to "Rellenar",
@@ -447,6 +448,8 @@ private val esArTranslations = mapOf(
         "Elegí una capa para editarla. Arrastrá en la vista previa para mover la capa elegida; si no hay ninguna, movés el video.",
     "Drag on the preview to move the selected layer. With nothing selected, you move the video." to
         "Arrastrá en la vista previa para mover la capa elegida. Si no hay ninguna, movés el video.",
+    "Pinch the preview to resize the video or the selected layer." to
+        "Pellizcá la vista previa para cambiar el tamaño del video o de la capa elegida.",
     "Max animation" to "Animación máxima",
     "10 seconds" to "10 segundos",
     "No emoji assigned" to "Sin emoji asignado",

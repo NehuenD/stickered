@@ -368,6 +368,44 @@ class AnimatedSession(
         }
     }
 
+    fun transformPreview(deltaX: Float, deltaY: Float, zoom: Float) {
+        if (_state.value.encoding) return
+        val state = _state.value
+        val zoomFactor = zoom.coerceIn(0.5f, 2f)
+        val image = state.selectedImage
+        val text = state.selectedText
+        when {
+            image != null -> {
+                updateImageOverlay(
+                    image.copy(
+                        centerX = (image.centerX + deltaX / 512f).coerceIn(0f, 1f),
+                        centerY = (image.centerY + deltaY / 512f).coerceIn(0f, 1f),
+                        scale = (image.scale * zoomFactor).coerceIn(0.08f, 2.5f),
+                    ),
+                )
+            }
+            text != null -> {
+                updateTextLayer(
+                    text.copy(
+                        x = (text.x + deltaX / 512f).coerceIn(0f, 1f),
+                        y = (text.y + deltaY / 512f).coerceIn(0f, 1f),
+                        sizePx = (text.sizePx * zoomFactor).coerceIn(12f, 280f),
+                    ),
+                )
+            }
+            else -> {
+                clearResult()
+                _state.value = state.copy(
+                    offsetX = (state.offsetX + deltaX).coerceIn(-320f, 320f),
+                    offsetY = (state.offsetY + deltaY).coerceIn(-320f, 320f),
+                    contentScale = (state.contentScale * zoomFactor).coerceIn(0.4f, 3f),
+                )
+                schedulePreview()
+                scheduleEstimate()
+            }
+        }
+    }
+
     fun encode() {
         val src = source ?: return
         val state = _state.value

@@ -12,7 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,7 +205,11 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
             if (!state.loading) {
                 PreviewPlayer(
                     state = state,
-                    onDrag = { deltaX, deltaY -> session.nudgeSelectedLayer(deltaX, deltaY) },
+                    onTransform = { deltaX, deltaY, zoom ->
+                        session.transformPreview(deltaX, deltaY, zoom)
+                    },
+                    onResize = { session.setContentScale(it) },
+                    onFill = { session.fillFrame() },
                 )
                 Spacer(Modifier.height(12.dp))
 
@@ -421,7 +425,12 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
 }
 
 @Composable
-private fun PreviewPlayer(state: AnimatedUiState, onDrag: (Float, Float) -> Unit) {
+private fun PreviewPlayer(
+    state: AnimatedUiState,
+    onTransform: (Float, Float, Float) -> Unit,
+    onResize: (Float) -> Unit,
+    onFill: () -> Unit,
+) {
     val frames = state.previewFrames
     var playing by remember { mutableStateOf(true) }
     var index by remember { mutableIntStateOf(0) }
@@ -454,9 +463,13 @@ private fun PreviewPlayer(state: AnimatedUiState, onDrag: (Float, Float) -> Unit
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(18.dp))
                     .pointerInput(state.selectedImageId, state.selectedTextId) {
-                        detectDragGestures { _, dragAmount ->
+                        detectTransformGestures { _, pan, gestureZoom, _ ->
                             val side = size.width.toFloat().coerceAtLeast(1f)
-                            onDrag(dragAmount.x * 512f / side, dragAmount.y * 512f / side)
+                            onTransform(
+                                pan.x * 512f / side,
+                                pan.y * 512f / side,
+                                gestureZoom,
+                            )
                         }
                     },
             ) {
@@ -637,6 +650,29 @@ private fun PreviewPlayer(state: AnimatedUiState, onDrag: (Float, Float) -> Unit
                 usedBytes = state.estimatedBytes,
                 limitBytes = ANIMATED_LIMIT_BYTES.toLong(),
                 label = "Estimated size",
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppText("Video size", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(70.dp))
+                Slider(
+                    value = state.contentScale,
+                    onValueChange = onResize,
+                    valueRange = 0.4f..3f,
+                    modifier = Modifier.weight(1f),
+                )
+                AppText(
+                    "${(state.contentScale * 100f).roundToInt()}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.width(44.dp),
+                )
+                TextButton(onClick = onFill) {
+                    AppText("Fill frame", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            AppText(
+                "Pinch the preview to resize the video or the selected layer.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
