@@ -14,12 +14,14 @@ object ImageOps {
     fun loadBitmap(context: Context, uri: Uri, maxDimension: Int = 1280): Bitmap {
         val resolver = context.contentResolver
 
+        // Bounds pass: decodeStream intentionally returns null with inJustDecodeBounds,
+        // so only a missing stream / missing dimensions is an error.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw IOException("Cannot open image")
+        val boundsStream = resolver.openInputStream(uri) ?: throw IOException("Cannot open image")
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
 
         val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        if (longest <= 0) throw IOException("Unsupported image")
+        if (longest <= 0) throw IOException("Unsupported image format")
 
         var sample = 1
         while (longest / (sample * 2) >= maxDimension) sample *= 2
@@ -28,8 +30,16 @@ object ImageOps {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: throw IOException("Cannot decode image")
+        val decoded = try {
+            resolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, options)
+            } ?: throw IOException("Cannot decode image")
+        } catch (e: IOException) {
+            throw e
+        } catch (t: Throwable) {
+            throw IOException("Cannot decode image", t)
+        }
+        if (decoded.width <= 0 || decoded.height <= 0) throw IOException("Cannot decode image")
 
         val rotated = applyExif(context, uri, decoded)
         val dims = maxOf(rotated.width, rotated.height)
