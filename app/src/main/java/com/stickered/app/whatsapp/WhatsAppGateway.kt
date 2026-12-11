@@ -1,22 +1,18 @@
 package com.stickered.app.whatsapp
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import com.stickered.app.data.StickerPack
 
 data class WhatsAppTarget(val packageName: String, val label: String)
 
-sealed interface LaunchResult {
-    data class Started(val targetLabel: String) : LaunchResult
-    data object NoWhatsAppInstalled : LaunchResult
-    data class Failed(val message: String) : LaunchResult
-}
-
 /**
  * The WhatsApp handoff: an explicit Intent plus the ContentProvider authority.
- * Pack bytes are pulled by WhatsApp through content://{authority}/stickers_asset/{pack}/{file}.
+ *
+ * WhatsApp's AddThirdPartyStickerPackActivity refuses intents that do not come from
+ * startActivityForResult() (it checks getCallingActivity() != null), so this class only
+ * builds the Intent; the ActivityResult launcher in the UI performs the actual start.
  */
 object WhatsAppGateway {
 
@@ -24,6 +20,10 @@ object WhatsAppGateway {
     const val EXTRA_PACK_ID = "sticker_pack_id"
     const val EXTRA_PACK_AUTHORITY = "sticker_pack_authority"
     const val EXTRA_PACK_NAME = "sticker_pack_name"
+
+    const val RESULT_ADD_SUCCESSFUL = "add_successful"
+    const val RESULT_ALREADY_ADDED = "already_added"
+    const val RESULT_VALIDATION_ERROR = "validation_error"
 
     private const val WHATSAPP = "com.whatsapp"
     private const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
@@ -39,51 +39,39 @@ object WhatsAppGateway {
         context.packageManager.getPackageInfo(packageName, 0)
     }.isSuccess
 
-    fun buildIntent(context: Context, pack: StickerPack): Intent = Intent(ACTION_ENABLE_STICKER_PACK).apply {
-        putExtra(EXTRA_PACK_ID, pack.identifier)
-        putExtra(EXTRA_PACK_AUTHORITY, authority(context))
-        putExtra(EXTRA_PACK_NAME, pack.name)
-    }
+    fun buildIntent(context: Context, pack: StickerPack): Intent =
+        Intent(ACTION_ENABLE_STICKER_PACK).apply {
+            putExtra(EXTRA_PACK_ID, pack.identifier)
+            putExtra(EXTRA_PACK_AUTHORITY, authority(context))
+            putExtra(EXTRA_PACK_NAME, pack.name)
+        }
 
     /**
-     * Sends the pack to a single target if one app is installed, or a chooser when both are.
-     * [targetPackage] can force a specific app.
+     * Queries WhatsApp's whitelist provider to check whether the pack really landed.
+     * Returns null when WhatsApp is too old to expose the provider.
      */
-    fun launch(context: Context, pack: StickerPack, targetPackage: String? = null): LaunchResult {
-        val base = buildIntent(context, pack)
-        val available = installedTargets(context)
+    fun isWhitelisted(context: Context, packId: String, targetPackage: String): Boolean? {
+        val providerAuthority = "$targetPackage.provider.sticker_whitelist_check"
+        val provider = runCatching {
+            context.packageManager.resolveContentProvider(providerAuthority, 0)
+        }.getOrNull() ?: return null
 
-        if (available.isEmpty()) return LaunchResult.NoWhatsAppInstalled
+        val uri = Uri.Builder()
+            .scheme("content")
+            .authority(providerAuthority)
+            .appendPath("is_whitelisted")
+            .appendQueryParameter("authority", authority(context))
+            .appendQueryParameter("identifier", packId)
+            .build()
 
-        val intent: Intent
-        val label: String
-        when {
-            targetPackage != null -> {
-                intent = Intent(base).setPackage(targetPackage)
-                label = available.firstOrNull { it.packageName == targetPackage }?.label
-                    ?: if (targetPackage == WHATSAPP_BUSINESS) "WhatsApp Business" else "WhatsApp"
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf("result"), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    cursor.getInt(cursor.getColumnIndexOrThrow("result")) == 1
+                } else {
+                    null
+                }
             }
-            available.size == 1 -> {
-                intent = Intent(base).setPackage(available[0].packageName)
-                label = available[0].label
-            }
-            else -> {
-                intent = Intent.createChooser(base, "Add \u201C${pack.name}\u201D to WhatsApp")
-                label = "WhatsApp"
-            }
-        }
-
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            context.startActivity(intent)
-            LaunchResult.Started(label)
-        } catch (e: ActivityNotFoundException) {
-            LaunchResult.Failed(e.message ?: "No activity found for WhatsApp handoff")
-        } catch (e: SecurityException) {
-            LaunchResult.Failed(e.message ?: "WhatsApp rejected the provider permission")
-        }
+        }.getOrNull()
     }
-
-    fun canResolve(context: Context): Boolean =
-        buildIntent(context, StickerPack("probe", "probe", "probe")).resolveActivity(context.packageManager) != null
 }

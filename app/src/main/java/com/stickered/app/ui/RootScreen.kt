@@ -1,6 +1,8 @@
 package com.stickered.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stickered.app.ui.animated.AnimatedScreen
@@ -41,8 +45,30 @@ fun StickeredRoot(app: AppViewModel) {
     val busy by app.busy.collectAsStateWithLifecycle()
     val prompt by app.whatsappPrompt.collectAsStateWithLifecycle()
     val targets by app.whatsappTargets.collectAsStateWithLifecycle()
+    val whatsAppError by app.whatsAppError.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var showSettings by remember { mutableStateOf(false) }
+    var pendingWhatsApp by remember { mutableStateOf<WhatsAppLaunchRequest?>(null) }
+
+    // WhatsApp's AddThirdPartyStickerPackActivity requires startActivityForResult and
+    // checks getCallingActivity(); launching from an ActivityResult launcher satisfies it.
+    val whatsAppLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        app.onWhatsAppResult(result.resultCode, result.data, pendingWhatsApp)
+        pendingWhatsApp = null
+    }
+
+    LaunchedEffect(Unit) {
+        app.whatsAppLaunches.collect { request ->
+            pendingWhatsApp = request
+            runCatching { whatsAppLauncher.launch(request.intent) }
+                .onFailure {
+                    pendingWhatsApp = null
+                    app.notify("Could not open WhatsApp's sticker importer. Update WhatsApp and try again.")
+                }
+        }
+    }
 
     LaunchedEffect(message) {
         val current = message ?: return@LaunchedEffect
@@ -90,7 +116,40 @@ fun StickeredRoot(app: AppViewModel) {
                 onDismiss = { app.dismissWhatsAppPrompt() },
             )
         }
+
+        whatsAppError?.let { error ->
+            WhatsAppErrorDialog(
+                error = error,
+                onDismiss = { app.dismissWhatsAppError() },
+            )
+        }
     }
+}
+
+@Composable
+private fun WhatsAppErrorDialog(error: String, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("WhatsApp rejected this pack") },
+        text = {
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(error))
+                    onDismiss()
+                },
+            ) { Text("Copy") }
+        },
+    )
 }
 
 @Composable

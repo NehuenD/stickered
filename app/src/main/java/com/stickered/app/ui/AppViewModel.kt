@@ -1,9 +1,12 @@
 package com.stickered.app.ui
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stickered.app.StickeredApp
@@ -27,15 +30,16 @@ import com.stickered.app.studio.CutoutEngine
 import com.stickered.app.studio.StickerDraftFactory
 import com.stickered.app.ui.animated.AnimatedSession
 import com.stickered.app.ui.studio.StudioSession
-import com.stickered.app.whatsapp.LaunchResult
 import com.stickered.app.whatsapp.WhatsAppGateway
 import com.stickered.app.whatsapp.WhatsAppTarget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +62,15 @@ data class ImportProgress(
     val detail: String = "",
     val fraction: Float = 0f,
 )
+
+data class WhatsAppLaunchRequest(
+    val intent: Intent,
+    val packId: String,
+    val targetPackage: String,
+    val targetLabel: String,
+)
+
+private const val WHATSAPP_LOG_TAG = "StickeredWhatsApp"
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -99,6 +112,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _whatsappPrompt = MutableStateFlow<StickerPack?>(null)
     val whatsappPrompt: StateFlow<StickerPack?> = _whatsappPrompt.asStateFlow()
+
+    private val _whatsAppLaunches = Channel<WhatsAppLaunchRequest>(Channel.BUFFERED)
+    val whatsAppLaunches = _whatsAppLaunches.receiveAsFlow()
+
+    private val _whatsAppError = MutableStateFlow<String?>(null)
+    val whatsAppError: StateFlow<String?> = _whatsAppError.asStateFlow()
 
     var studioSession: StudioSession? = null
         private set
@@ -480,15 +499,70 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 notify(health.blockers.firstOrNull()?.message ?: "This pack is not ready yet")
                 return@launch
             }
-            when (val result = WhatsAppGateway.launch(context, fresh, targetPackage)) {
-                is LaunchResult.Started -> {
-                    repository.markSynced(fresh.identifier)
-                    notify("Sent to ${result.targetLabel}. Tap Add there if prompted.")
+            val targets = WhatsAppGateway.installedTargets(context).also { _whatsappTargets.value = it }
+            if (targets.isEmpty()) {
+                notify("WhatsApp is not installed")
+                return@launch
+            }
+            val target = targets.firstOrNull { it.packageName == targetPackage }
+                ?: targets.firstOrNull { it.packageName == "com.whatsapp" }
+                ?: targets.first()
+            val intent = WhatsAppGateway.buildIntent(context, fresh).apply {
+                setPackage(target.packageName)
+            }
+            Log.i(
+                WHATSAPP_LOG_TAG,
+                "Invite: pkg=${target.packageName} pack=${fresh.identifier} authority=${WhatsAppGateway.authority(context)}",
+            )
+            _whatsAppLaunches.trySend(
+                WhatsAppLaunchRequest(intent, fresh.identifier, target.packageName, target.label),
+            )
+        }
+    }
+
+    /**
+     * WhatsApp's importer returns add_successful / already_added / validation_error.
+     * If it returns nothing, fall back to the whitelist provider to discover the truth.
+     */
+    fun onWhatsAppResult(resultCode: Int, data: Intent?, request: WhatsAppLaunchRequest?) {
+        if (request == null) return
+        viewModelScope.launch {
+            val validationError = data?.getStringExtra(WhatsAppGateway.RESULT_VALIDATION_ERROR)
+            val alreadyAdded = data?.getBooleanExtra(WhatsAppGateway.RESULT_ALREADY_ADDED, false) == true
+            var success = alreadyAdded ||
+                data?.getBooleanExtra(WhatsAppGateway.RESULT_ADD_SUCCESSFUL, false) == true ||
+                resultCode == Activity.RESULT_OK
+
+            Log.i(
+                WHATSAPP_LOG_TAG,
+                "Result: code=$resultCode success=$success error=$validationError extras=${data?.extras}",
+            )
+
+            if (!success) {
+                val whitelisted = withContext(Dispatchers.IO) {
+                    runCatching {
+                        WhatsAppGateway.isWhitelisted(context, request.packId, request.targetPackage)
+                    }.getOrNull()
                 }
-                LaunchResult.NoWhatsAppInstalled -> notify("WhatsApp is not installed")
-                is LaunchResult.Failed -> notify(result.message)
+                if (whitelisted == true) success = true
+            }
+
+            if (success) {
+                repository.markSynced(request.packId)
+                notify(
+                    if (alreadyAdded) "Already in ${request.targetLabel}"
+                    else "Added to ${request.targetLabel}",
+                )
+            } else if (!validationError.isNullOrBlank()) {
+                _whatsAppError.value = validationError
+            } else {
+                notify("WhatsApp did not add this pack. Try again and confirm the add dialog inside WhatsApp.")
             }
         }
+    }
+
+    fun dismissWhatsAppError() {
+        _whatsAppError.value = null
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
