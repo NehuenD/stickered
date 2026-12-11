@@ -454,7 +454,6 @@ private fun PackSummaryCard(
     val ready = health?.ready == true
     val count = pack.stickers.size
     val canPad = count in 1 until MIN_PACK
-    val sendEnabled = ready || canPad
     val accent = Color(pack.accentColor())
     Surface(
         modifier = Modifier
@@ -521,6 +520,24 @@ private fun PackSummaryCard(
                     AppText("Checking pack\u2026", style = MaterialTheme.typography.bodySmall)
                 }
 
+                ready && canPad -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Warning, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            AppText(
+                                "Mini pack: WhatsApp may accept it. If it rejects the pack, add copies.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+
                 ready -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
@@ -566,23 +583,23 @@ private fun PackSummaryCard(
             Spacer(Modifier.height(12.dp))
             androidx.compose.material3.Button(
                 onClick = onAddToWhatsApp,
-                enabled = sendEnabled,
+                enabled = ready,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                AppText(
-                    when {
-                        ready -> "Add to WhatsApp"
-                        canPad -> "Add with copies"
-                        else -> "Add to WhatsApp"
-                    },
-                )
+                AppText("Add to WhatsApp")
             }
             if (canPad) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
+                TextButton(
+                    onClick = { app.requestCopies(pack) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    AppText("Add with copies")
+                }
                 AppText(
-                    "WhatsApp needs 3; we can complete it with copies when you send.",
+                    "WhatsApp normally needs 3. If it rejects this mini pack, use Add with copies.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

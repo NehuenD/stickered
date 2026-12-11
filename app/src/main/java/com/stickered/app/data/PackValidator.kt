@@ -67,7 +67,13 @@ object PackValidator {
             if (pack.identifier.contains("..")) blocker("Pack identifier cannot contain '..'")
         }
 
-        if (pack.stickers.size < MIN_PACK) blocker("Add ${MIN_PACK - pack.stickers.size} more sticker(s) - WhatsApp needs at least $MIN_PACK")
+        if (pack.stickers.isEmpty()) {
+            blocker("Add at least one sticker")
+        } else if (pack.stickers.size < MIN_PACK) {
+            warn(
+                "WhatsApp normally requires at least 3 stickers. Some WhatsApp versions accept fewer; if this pack is rejected, add copies.",
+            )
+        }
         if (pack.stickers.size > MAX_PACK) blocker("A pack can hold at most $MAX_PACK stickers")
 
         var total = 0L

@@ -6,8 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -129,6 +132,7 @@ fun StickeredRoot(app: AppViewModel) {
         whatsAppError?.let { error ->
             WhatsAppErrorDialog(
                 error = error,
+                onRetryWithCopies = { app.addCopiesAndRetry() },
                 onDismiss = { app.dismissWhatsAppError() },
             )
         }
@@ -180,16 +184,33 @@ private fun PadPackDialog(
 }
 
 @Composable
-private fun WhatsAppErrorDialog(error: String, onDismiss: () -> Unit) {
+private fun WhatsAppErrorDialog(
+    error: WhatsAppError,
+    onRetryWithCopies: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val clipboard = LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { AppText("WhatsApp rejected this pack") },
         text = {
-            AppText(
-                error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Column {
+                AppText(
+                    error.message,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (error.canAddCopies) {
+                    Spacer(Modifier.height(8.dp))
+                    AppText(
+                        "WhatsApp may still need 3 stickers. You can add copies and try again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = onRetryWithCopies) {
+                        AppText("Add copies and retry")
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { AppText("Close") }
@@ -197,7 +218,7 @@ private fun WhatsAppErrorDialog(error: String, onDismiss: () -> Unit) {
         dismissButton = {
             TextButton(
                 onClick = {
-                    clipboard.setText(AnnotatedString(error))
+                    clipboard.setText(AnnotatedString(error.message))
                     onDismiss()
                 },
             ) { AppText("Copy") }

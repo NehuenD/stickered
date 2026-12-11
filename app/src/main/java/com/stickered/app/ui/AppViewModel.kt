@@ -72,6 +72,12 @@ data class WhatsAppLaunchRequest(
     val targetLabel: String,
 )
 
+data class WhatsAppError(
+    val message: String,
+    val packId: String,
+    val canAddCopies: Boolean,
+)
+
 data class StudioQueueState(
     val packId: String,
     val uris: List<Uri>,
@@ -134,8 +140,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _whatsAppLaunches = Channel<WhatsAppLaunchRequest>(Channel.BUFFERED)
     val whatsAppLaunches = _whatsAppLaunches.receiveAsFlow()
 
-    private val _whatsAppError = MutableStateFlow<String?>(null)
-    val whatsAppError: StateFlow<String?> = _whatsAppError.asStateFlow()
+    private val _whatsAppError = MutableStateFlow<WhatsAppError?>(null)
+    val whatsAppError: StateFlow<WhatsAppError?> = _whatsAppError.asStateFlow()
 
     var studioSession: StudioSession? = null
         private set
@@ -638,14 +644,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             notify("Install WhatsApp to add this pack")
             return
         }
-        if (pack.stickers.size < MIN_PACK) {
-            _padPrompt.value = pack
-            return
-        }
         when (targets.size) {
             1 -> addToWhatsApp(pack, targets.first().packageName)
             else -> _whatsappPrompt.value = pack
         }
+    }
+
+    fun requestCopies(pack: StickerPack) {
+        if (pack.stickers.isEmpty()) {
+            notify("Add at least one sticker first")
+            return
+        }
+        if (pack.stickers.size >= MIN_PACK) {
+            notify("This pack already has 3 or more stickers")
+            return
+        }
+        _padPrompt.value = pack
     }
 
     fun dismissWhatsAppPrompt() {
@@ -744,7 +758,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     else "Added to ${request.targetLabel}",
                 )
             } else if (!validationError.isNullOrBlank()) {
-                _whatsAppError.value = validationError
+                val pack = store.pack(request.packId)
+                _whatsAppError.value = WhatsAppError(
+                    message = validationError,
+                    packId = request.packId,
+                    canAddCopies = pack != null && pack.stickers.size in 1 until MIN_PACK,
+                )
             } else {
                 notify("WhatsApp did not add this pack. Try again and confirm the add dialog inside WhatsApp.")
             }
@@ -753,6 +772,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissWhatsAppError() {
         _whatsAppError.value = null
+    }
+
+    fun addCopiesAndRetry() {
+        val error = _whatsAppError.value ?: return
+        _whatsAppError.value = null
+        val pack = store.pack(error.packId) ?: return
+        if (pack.stickers.size in 1 until MIN_PACK) {
+            _padPrompt.value = pack
+        }
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {

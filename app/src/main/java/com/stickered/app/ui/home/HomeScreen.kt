@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stickered.app.core.formatBytes
+import com.stickered.app.data.MIN_PACK
 import com.stickered.app.data.PACK_ACCENTS
 import com.stickered.app.data.PackType
 import com.stickered.app.data.StickerPack
@@ -459,18 +460,24 @@ private fun PackCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(
                         "${pack.stickers.size}/30",
-                        container = if (pack.isReady) {
+                        container = if (pack.stickers.isNotEmpty()) {
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
                         } else {
                             MaterialTheme.colorScheme.tertiary.copy(alpha = 0.28f)
                         },
                         content = MaterialTheme.colorScheme.onSurface,
                     )
-                    if (!pack.isReady) {
+                    if (pack.stickers.isEmpty()) {
                         Pill(
-                            "${(3 - pack.stickers.size).coerceAtLeast(1)} more",
+                            "Empty",
                             container = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.28f),
                             content = MaterialTheme.colorScheme.onSurface,
+                        )
+                    } else if (pack.stickers.size < MIN_PACK) {
+                        Pill(
+                            "Mini pack",
+                            container = MaterialTheme.colorScheme.surfaceVariant,
+                            content = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else if (pack.needsSync) {
                         Pill("Re-sync", container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurfaceVariant)

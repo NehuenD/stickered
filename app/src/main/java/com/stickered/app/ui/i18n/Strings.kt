@@ -360,6 +360,17 @@ private val esArTranslations = mapOf(
     "Add to WhatsApp" to "Agregar a WhatsApp",
     "Add with copies" to "Agregar con copias",
     "WhatsApp needs 3 stickers" to "WhatsApp necesita 3 stickers",
+    "WhatsApp normally needs 3. If it rejects this mini pack, use Add with copies." to
+        "WhatsApp normalmente necesita 3. Si rechaza este pack mini, usá Agregar con copias.",
+    "Mini pack: WhatsApp may accept it. If it rejects the pack, add copies." to
+        "Pack mini: puede que WhatsApp lo acepte. Si lo rechaza, agregá copias.",
+    "WhatsApp normally requires at least 3 stickers. Some WhatsApp versions accept fewer; if this pack is rejected, add copies." to
+        "WhatsApp normalmente exige al menos 3 stickers. Algunas versiones aceptan menos; si rechaza este pack, agregá copias.",
+    "Add copies and retry" to "Agregar copias y reintentar",
+    "WhatsApp may still need 3 stickers. You can add copies and try again." to
+        "Puede que WhatsApp todavía necesite 3 stickers. Podés agregar copias e intentar de nuevo.",
+    "This pack already has 3 or more stickers" to "Este pack ya tiene 3 stickers o más",
+    "Add at least one sticker" to "Agregá al menos un sticker",
     "WhatsApp needs 3; we can complete it with copies when you send." to
         "WhatsApp necesita 3; al enviar, lo completamos con copias.",
     "Add copies and send" to "Agregar copias y enviar",
@@ -371,6 +382,8 @@ private val esArTranslations = mapOf(
     "Only 2 stickers here. WhatsApp needs at least 3, so 1 identical copy will be added when you send. You can replace it with a real sticker later." to
         "Acá hay 2 stickers. WhatsApp necesita al menos 3, así que al enviar se va a agregar 1 copia idéntica. Después podés reemplazarla por un sticker de verdad.",
     "Re-sync" to "Resincronizar",
+    "Empty" to "Vacío",
+    "Mini pack" to "Pack mini",
     "Turn them into stickers in one go." to "Convertilos en stickers de una vez.",
 
     // ---------------- pack
