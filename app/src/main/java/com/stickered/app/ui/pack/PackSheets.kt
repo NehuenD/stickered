@@ -85,6 +85,7 @@ import com.stickered.app.ui.components.Checkerboard
 import com.stickered.app.ui.components.ConfirmDialog
 import com.stickered.app.ui.components.Pill
 import com.stickered.app.ui.components.StickerThumb
+import com.stickered.app.ui.i18n.LocalStrings
 
 private val EMOJI_CHOICES = listOf(
     "\uD83D\uDE00", "\uD83D\uDE02", "\uD83D\uDE0D", "\uD83D\uDE0E", "\uD83D\uDE31", "\uD83D\uDE2D",
@@ -108,6 +109,7 @@ fun StickerDetailSheet(
     var showEmoji by remember { mutableStateOf(false) }
     var showAlt by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val strings = LocalStrings.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -209,14 +211,18 @@ fun StickerDetailSheet(
             Spacer(Modifier.height(22.dp))
             DetailSection(
                 title = "Emojis",
-                value = if (sticker.emojis.isEmpty()) "None - WhatsApp needs at least one" else sticker.emojis.joinToString("  "),
+                value = if (sticker.emojis.isEmpty()) {
+                    strings.t("None - WhatsApp needs at least one")
+                } else {
+                    sticker.emojis.joinToString("  ")
+                },
                 action = "Edit",
                 onAction = { showEmoji = true },
             )
             Spacer(Modifier.height(12.dp))
             DetailSection(
                 title = "Accessibility text",
-                value = sticker.accessibilityText.ifBlank { "No description" },
+                value = sticker.accessibilityText.ifBlank { strings.t("No description") },
                 action = "Edit",
                 onAction = { showAlt = true },
                 supporting = "Up to ${if (pack.isAnimated) ANIMATED_A11Y_LIMIT else STATIC_A11Y_LIMIT} characters. Used by screen readers in WhatsApp.",
@@ -327,7 +333,7 @@ private fun DetailSection(
         Column(Modifier.weight(1f)) {
             AppText(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(2.dp))
-            AppText(value, style = MaterialTheme.typography.bodyLarge)
+            AppText(value, style = MaterialTheme.typography.bodyLarge, translate = false)
             if (supporting != null) {
                 Spacer(Modifier.height(2.dp))
                 AppText(
