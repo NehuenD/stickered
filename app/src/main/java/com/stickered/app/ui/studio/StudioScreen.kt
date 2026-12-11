@@ -96,18 +96,32 @@ private val SWATCHES = listOf(
 @Composable
 fun StudioScreen(app: AppViewModel, route: Route.Studio) {
     val packs by app.packs.collectAsStateWithLifecycle()
+    val queue by app.studioQueue.collectAsStateWithLifecycle()
     val session = app.studioSession
     val pack = packs.firstOrNull { it.identifier == route.packId }
 
-    if (pack == null || session == null || session.packId != route.packId) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Studio closed", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text("Pick an image again to start a sticker.", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = { app.back() }) { Text("Go back") }
+    if (pack == null) {
+        StudioUnavailable(app, "Pack not found", "It may have been deleted.")
+        return
+    }
+
+    if (session == null || session.packId != route.packId) {
+        val pending = queue
+        if (pending != null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Opening photo ${pending.index + 1} of ${pending.total}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = { app.cancelStudioQueue() }) { Text("Cancel") }
+                }
             }
+        } else {
+            StudioUnavailable(app, "Studio closed", "Pick an image again to start a sticker.")
         }
         return
     }
@@ -116,10 +130,12 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var confirmAutoFinish by remember { mutableStateOf(false) }
+    val currentQueue = queue
 
     val requestClose: () -> Unit = {
         if (!saving) {
-            if (state.dirty) confirmDiscard = true else app.back()
+            if (state.dirty || currentQueue != null) confirmDiscard = true else app.back()
         }
     }
     BackHandler { requestClose() }
@@ -131,8 +147,12 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
             val result = session.save()
             saving = false
             result.onSuccess {
-                app.notify(if (route.replaceStickerId != null) "Sticker replaced" else "Sticker added")
-                if (app.routes.value.lastOrNull() is Route.Studio) app.back()
+                if (currentQueue != null) {
+                    app.advanceStudioQueue(saved = true)
+                } else {
+                    app.notify(if (route.replaceStickerId != null) "Sticker replaced" else "Sticker added")
+                    if (app.routes.value.lastOrNull() is Route.Studio) app.back()
+                }
             }.onFailure {
                 app.notify(it.message ?: "Could not save the sticker")
             }
@@ -152,7 +172,11 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (route.replaceStickerId != null) "Replace image" else "Sticker studio",
+                    when {
+                        route.replaceStickerId != null -> "Replace image"
+                        currentQueue != null -> "Photo ${currentQueue.index + 1} of ${currentQueue.total}"
+                        else -> "Sticker studio"
+                    },
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
@@ -167,8 +191,29 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                 } else {
                     Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Save")
+                    Text(
+                        if (currentQueue != null && currentQueue.index + 1 < currentQueue.total) "Save & next"
+                        else "Save",
+                    )
                 }
+            }
+        }
+
+        if (currentQueue != null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${currentQueue.saved} saved" + if (currentQueue.failed > 0) " \u00b7 ${currentQueue.failed} skipped" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { app.skipStudioQueue() }) { Text("Skip") }
+                TextButton(onClick = { confirmAutoFinish = true }) { Text("Auto-add rest") }
             }
         }
 
@@ -345,13 +390,49 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
     }
 
     if (confirmDiscard) {
+        val pending = currentQueue
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your edits to this sticker will be lost.",
+            title = if (pending != null) "Discard this photo?" else "Discard changes?",
+            message = if (pending != null) {
+                if (pending.remaining > 0) {
+                    "This photo and the ${pending.remaining} remaining photo(s) will be discarded."
+                } else {
+                    "This photo will be discarded."
+                }
+            } else {
+                "Your edits to this sticker will be lost."
+            },
             confirmLabel = "Discard",
-            onConfirm = { app.back() },
+            onConfirm = {
+                if (currentQueue != null) app.cancelStudioQueue() else app.back()
+            },
             onDismiss = { confirmDiscard = false },
         )
+    }
+
+    if (confirmAutoFinish) {
+        val pending = currentQueue
+        ConfirmDialog(
+            title = "Auto-add the rest?",
+            message = "This photo and ${pending?.remaining ?: 0} more will be converted with your default look, without opening the editor.",
+            confirmLabel = "Auto-add",
+            destructive = false,
+            onConfirm = { app.autoFinishStudioQueue() },
+            onDismiss = { confirmAutoFinish = false },
+        )
+    }
+}
+
+@Composable
+private fun StudioUnavailable(app: AppViewModel, title: String, message: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = { app.back() }) { Text("Go back") }
+        }
     }
 }
 

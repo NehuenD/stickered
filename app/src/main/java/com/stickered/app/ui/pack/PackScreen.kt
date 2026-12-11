@@ -89,6 +89,7 @@ import com.stickered.app.ui.components.Pill
 import com.stickered.app.ui.components.ProgressBanner
 import com.stickered.app.ui.components.SectionHeader
 import com.stickered.app.ui.components.StickerThumb
+import com.stickered.app.ui.components.SwitchRow
 import com.stickered.app.ui.components.TextPromptDialog
 import com.stickered.app.whatsapp.WhatsAppGateway
 
@@ -97,6 +98,7 @@ import com.stickered.app.whatsapp.WhatsAppGateway
 fun PackScreen(app: AppViewModel, packId: String) {
     val packs by app.packs.collectAsStateWithLifecycle()
     val progress by app.importProgress.collectAsStateWithLifecycle()
+    val settings by app.settings.collectAsStateWithLifecycle()
     val pack = packs.firstOrNull { it.identifier == packId }
 
     if (pack == null) {
@@ -126,10 +128,10 @@ fun PackScreen(app: AppViewModel, packId: String) {
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) app.importImages(pack.identifier, uris)
     }
-    val singlePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri: Uri? ->
-        if (uri != null) app.openStudio(pack.identifier, uri)
+    val editPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(20),
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) app.startStudioQueue(pack.identifier, uris)
     }
     val replacePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -223,8 +225,8 @@ fun PackScreen(app: AppViewModel, packId: String) {
                         Text("Empty canvas", style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            if (pack.isAnimated) "Add a video or GIF to start."
-                            else "Add photos to start building.",
+                            if (pack.isAnimated) "Add a video or GIF to start. You'll preview the trim and size before encoding."
+                            else "Add photos to start. Quick add them as-is, or edit each one in the studio.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -287,14 +289,16 @@ fun PackScreen(app: AppViewModel, packId: String) {
     if (showAddSheet) {
         AddStickerSheet(
             animated = pack.isAnimated,
+            autoCutout = settings.autoCutout,
+            onToggleAutoCutout = { app.updateSettings { s -> s.copy(autoCutout = !s.autoCutout) } },
             onDismiss = { showAddSheet = false },
-            onPickMany = {
+            onQuickAdd = {
                 showAddSheet = false
                 batchPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
-            onEditOne = {
+            onEditMany = {
                 showAddSheet = false
-                singlePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                editPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onPickVideo = {
                 showAddSheet = false
@@ -770,9 +774,11 @@ private fun MissingPack(onBack: () -> Unit) {
 @Composable
 private fun AddStickerSheet(
     animated: Boolean,
+    autoCutout: Boolean,
+    onToggleAutoCutout: () -> Unit,
     onDismiss: () -> Unit,
-    onPickMany: () -> Unit,
-    onEditOne: () -> Unit,
+    onQuickAdd: () -> Unit,
+    onEditMany: () -> Unit,
     onPickVideo: () -> Unit,
     onOpenInbox: () -> Unit,
 ) {
@@ -790,38 +796,57 @@ private fun AddStickerSheet(
             Text("Add to ${if (animated) "animated" else "static"} pack", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (animated) "Clips must be 10 seconds or shorter. Frame 0 is the preview WhatsApp loops on."
-                else "Each photo becomes a 512\u00d7512 sticker under 100 KB.",
+                if (animated) {
+                    "You will preview the selected trim and estimated file size before encoding. Frame 0 is what WhatsApp loops on."
+                } else {
+                    "Quick add converts photos exactly as they are. Edit opens the full studio for each photo you pick."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+
             if (animated) {
                 SheetOption(
                     icon = Icons.Rounded.Movie,
                     title = "Pick a video or GIF",
-                    subtitle = "Trim, crop and encode to animated WebP",
+                    subtitle = "Trim, crop, preview motion and check the size",
                     onClick = onPickVideo,
                 )
             } else {
                 SheetOption(
                     icon = Icons.Rounded.PhotoLibrary,
-                    title = "Choose photos",
-                    subtitle = "Batch convert up to 20 at once",
-                    onClick = onPickMany,
+                    title = "Quick add photos",
+                    subtitle = "No editing - great for memes, screenshots and ready-made art",
+                    onClick = onQuickAdd,
                 )
                 SheetOption(
                     icon = Icons.Rounded.AutoAwesome,
-                    title = "Edit one first",
-                    subtitle = "Cut out the background, add outline and text",
-                    onClick = onEditOne,
+                    title = "Edit photos one by one",
+                    subtitle = "Pick one or many, then cut out, outline and caption each",
+                    onClick = onEditMany,
                 )
+                Spacer(Modifier.height(2.dp))
+                SwitchRow(
+                    title = "Remove backgrounds automatically",
+                    subtitle = "Applies to quick add. The editor also has a brush for touch-ups.",
+                    checked = autoCutout,
+                    onCheckedChange = { onToggleAutoCutout() },
+                )
+                Spacer(Modifier.height(8.dp))
             }
+
             SheetOption(
                 icon = Icons.Rounded.Inbox,
                 title = "From inbox",
                 subtitle = "Use photos or clips shared into Stickered",
                 onClick = onOpenInbox,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "A pack needs at least 3 stickers before WhatsApp accepts it.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

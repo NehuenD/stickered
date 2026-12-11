@@ -70,6 +70,19 @@ data class WhatsAppLaunchRequest(
     val targetLabel: String,
 )
 
+data class StudioQueueState(
+    val packId: String,
+    val uris: List<Uri>,
+    val index: Int = 0,
+    val saved: Int = 0,
+    val failed: Int = 0,
+    val revision: Int = 0,
+) {
+    val total: Int get() = uris.size
+    val hasNext: Boolean get() = index + 1 < total
+    val remaining: Int get() = (total - index - 1).coerceAtLeast(0)
+}
+
 private const val WHATSAPP_LOG_TAG = "StickeredWhatsApp"
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -124,6 +137,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var animatedSession: AnimatedSession? = null
         private set
 
+    private val _studioQueue = MutableStateFlow<StudioQueueState?>(null)
+    val studioQueue: StateFlow<StudioQueueState?> = _studioQueue.asStateFlow()
+
     init {
         graph.appScope.launch { refreshStorage() }
     }
@@ -138,6 +154,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             is Route.Studio -> {
                 studioSession?.close()
                 studioSession = null
+                _studioQueue.value = null
             }
             is Route.Animated -> {
                 animatedSession?.close()
@@ -153,6 +170,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun goHome() {
         studioSession?.close()
         studioSession = null
+        _studioQueue.value = null
         animatedSession?.close()
         animatedSession = null
         _routes.value = listOf(Route.Home)
@@ -194,6 +212,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             notify("Animated packs accept videos and GIFs, not still images")
             return
         }
+        _studioQueue.value = null
         viewModelScope.launch {
             _busy.value = "Opening photo"
             try {
@@ -218,6 +237,138 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 _busy.value = null
             }
         }
+    }
+
+    // ------------------------------------------------------------------ multi-photo edit queue
+
+    fun startStudioQueue(packId: String, uris: List<Uri>) {
+        val pack = store.pack(packId) ?: return
+        if (pack.isAnimated) {
+            notify("Animated packs accept videos and GIFs, not still images")
+            return
+        }
+        if (uris.isEmpty()) return
+        val room = (com.stickered.app.data.MAX_PACK - pack.stickers.size).coerceAtLeast(0)
+        if (room == 0) {
+            notify("This pack is full (30 stickers)")
+            return
+        }
+        val limited = if (uris.size > room) uris.take(room) else uris
+        if (limited.size < uris.size) {
+            notify("Only $room more sticker(s) fit in this pack")
+        }
+        studioSession?.close()
+        studioSession = null
+        _studioQueue.value = StudioQueueState(packId = packId, uris = limited)
+        loadQueueItem()
+    }
+
+    private fun loadQueueItem() {
+        val queue = _studioQueue.value ?: return
+        if (queue.index >= queue.total) {
+            finishStudioQueue(queue)
+            return
+        }
+        val uri = queue.uris[queue.index]
+        viewModelScope.launch {
+            _busy.value = "Opening photo ${queue.index + 1} of ${queue.total}"
+            try {
+                val pack = store.pack(queue.packId)
+                if (pack == null) {
+                    notify("Pack not found")
+                    cancelStudioQueue()
+                    return@launch
+                }
+                val bitmap = withContext(Dispatchers.IO) { ImageOps.loadBitmap(context, uri, 1200) }
+                studioSession?.close()
+                studioSession = StudioSession(
+                    scope = graph.appScope,
+                    repository = repository,
+                    packId = pack.identifier,
+                    packType = pack.type,
+                    seed = bitmap,
+                    replaceStickerId = null,
+                    preserveEmojis = emptyList(),
+                    preserveAccessibility = "",
+                    defaults = settings.value,
+                    defaultEmoji = settings.value.defaultEmoji,
+                )
+                // Create the session before bumping the revision so the screen never renders
+                // the previous (closed) session.
+                _studioQueue.value = queue.copy(revision = queue.revision + 1)
+                if (_routes.value.lastOrNull() !is Route.Studio) {
+                    navigate(Route.Studio(pack.identifier))
+                }
+            } catch (t: Throwable) {
+                val next = queue.copy(
+                    index = queue.index + 1,
+                    failed = queue.failed + 1,
+                    revision = queue.revision + 1,
+                )
+                _studioQueue.value = next
+                loadQueueItem()
+            } finally {
+                _busy.value = null
+            }
+        }
+    }
+
+    fun advanceStudioQueue(saved: Boolean = true) {        val queue = _studioQueue.value ?: return
+        studioSession?.close()
+        studioSession = null
+        val next = queue.copy(
+            index = queue.index + 1,
+            saved = queue.saved + if (saved) 1 else 0,
+            failed = queue.failed + if (saved) 0 else 1,
+            revision = queue.revision + 1,
+        )
+        _studioQueue.value = next
+        if (next.index >= next.total) {
+            finishStudioQueue(next)
+        } else {
+            loadQueueItem()
+        }
+    }
+
+    private fun finishStudioQueue(queue: StudioQueueState) {
+        studioSession?.close()
+        studioSession = null
+        _studioQueue.value = null
+        val message = when {
+            queue.saved > 0 && queue.failed > 0 -> "Added ${queue.saved}, skipped ${queue.failed}"
+            queue.saved > 0 -> "Added ${queue.saved} ${if (queue.saved == 1) "sticker" else "stickers"}"
+            queue.failed > 0 -> "No stickers added"
+            else -> null
+        }
+        message?.let(::notify)
+        if (_routes.value.lastOrNull() is Route.Studio) {
+            _routes.value = _routes.value.dropLast(1)
+        }
+    }
+
+    fun cancelStudioQueue() {
+        studioSession?.close()
+        studioSession = null
+        _studioQueue.value = null
+        if (_routes.value.lastOrNull() is Route.Studio) {
+            _routes.value = _routes.value.dropLast(1)
+        }
+    }
+
+    fun skipStudioQueue() {
+        advanceStudioQueue(saved = false)
+    }
+
+    fun autoFinishStudioQueue() {
+        val queue = _studioQueue.value ?: return
+        val remaining = queue.uris.drop(queue.index)
+        studioSession?.close()
+        studioSession = null
+        _studioQueue.value = null
+        if (_routes.value.lastOrNull() is Route.Studio) {
+            _routes.value = _routes.value.dropLast(1)
+        }
+        importImages(queue.packId, remaining)
     }
 
     fun openAnimated(packId: String, uri: Uri) {

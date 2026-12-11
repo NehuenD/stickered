@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Button
@@ -39,7 +41,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stickered.app.core.formatBytes
@@ -61,6 +67,7 @@ import com.stickered.app.ui.components.BudgetMeter
 import com.stickered.app.ui.components.Checkerboard
 import com.stickered.app.ui.components.Pill
 import com.stickered.app.ui.components.ProgressBanner
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -150,7 +157,7 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
             }
 
             if (!state.loading) {
-                Filmstrip(state)
+                PreviewPlayer(state)
                 Spacer(Modifier.height(14.dp))
 
                 Surface(
@@ -289,53 +296,139 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
 }
 
 @Composable
-private fun Filmstrip(state: AnimatedUiState) {
+private fun PreviewPlayer(state: AnimatedUiState) {
+    val frames = state.previewFrames
+    var playing by remember { mutableStateOf(true) }
+    var index by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(frames, state.selectedMs) { index = 0 }
+
+    LaunchedEffect(frames, playing, state.selectedMs) {
+        if (frames.isEmpty() || !playing) return@LaunchedEffect
+        val frameDelay = (state.selectedMs / frames.size).coerceAtLeast(40L)
+        while (true) {
+            delay(frameDelay)
+            index = (index + 1) % frames.size
+        }
+    }
+
+    val current = if (frames.isEmpty()) null else frames[index % frames.size]
+
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(10.dp)) {
-            if (state.thumbs.isEmpty()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Movie, null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    state.thumbs.forEachIndexed { index, bitmap ->
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surface),
-                        ) {
-                            Checkerboard(Modifier.fillMaxSize(), cell = 7.dp)
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "Frame ${index + 1}",
-                                modifier = Modifier.fillMaxSize(),
-                            )
+        Column(Modifier.padding(12.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            ) {
+                Checkerboard(Modifier.fillMaxSize(), cell = 12.dp)
+                if (current != null) {
+                    Image(
+                        bitmap = current.asImageBitmap(),
+                        contentDescription = "Animation preview",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                    )
+                } else {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .align(Alignment.Center),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (state.previewLoading) {
+                            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Building preview\u2026", style = MaterialTheme.typography.labelSmall)
+                        } else {
+                            Icon(Icons.Rounded.Movie, null, modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(6.dp))
+                            Text("No preview frames", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
+
+                Row(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Pill(
+                        formatTimecode(state.selectedMs),
+                        container = Color(0xFF171614).copy(alpha = 0.72f),
+                        content = Color.White,
+                    )
+                    if (state.estimatedBytes > 0) {
+                        Pill(
+                            "\u2248 ${formatBytes(state.estimatedBytes)}",
+                            container = Color(0xFF171614).copy(alpha = 0.72f),
+                            content = Color.White,
+                        )
+                    }
+                }
+
+                if (frames.isNotEmpty()) {
+                    IconButton(
+                        onClick = { playing = !playing },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF171614).copy(alpha = 0.62f)),
+                    ) {
+                        Icon(
+                            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (playing) "Pause preview" else "Play preview",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                if (state.previewLoading && current != null) {
+                    CircularProgressIndicator(
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(26.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
             }
-            Spacer(Modifier.height(6.dp))
+
+            Spacer(Modifier.height(10.dp))
+            BudgetMeter(
+                usedBytes = state.estimatedBytes,
+                limitBytes = ANIMATED_LIMIT_BYTES.toLong(),
+                label = "Estimated size",
+            )
+            Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "${state.thumbs.size} preview frames",
+                    "Preview \u00b7 ${frames.size} sampled frames",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    formatTimecode(state.durationMs),
+                    "First quality pass",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (state.estimatedBytes > ANIMATED_LIMIT_BYTES) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Estimated over 500 KB. Trim a shorter window or crop harder before encoding.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }

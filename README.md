@@ -24,12 +24,19 @@ Built with Kotlin + Jetpack Compose. No account, no cloud, no third-party analyt
 - **Die-cut outline** with width + color, optional offset shadow.
 - Multi-layer text with fill, stroke, rotation, bold/italic/small-caps, drag-to-position.
 - Live size budget meter; adaptive WebP quality search with a content-shrink fallback.
-- Batch import up to 20 photos at once.
+- **Multi-photo edit queue**: pick several photos, edit each in the studio, then Save & next,
+  Skip, or Auto-add the rest with your defaults.
+
+### Adding photos two ways
+- **Quick add** converts selected photos as-is (memes, screenshots, finished art).
+- **Edit photos one by one** opens the full studio for every selected photo, with a queue counter.
+- Quick add can apply **automatic background removal** (toggle lives right in the add sheet).
 
 ### Animated stickers
 - Video or GIF → animated WebP, trimmed to 10 seconds.
 - Adaptive ladder: **15 fps/q78 → 12/q64 → 10/q52 → 8/q42 → 8/q32 → 8/q24**, stopping under 500 KB.
-- Filmstrip preview, range trim, fit/crop, margin, per-pass progress, final KB readout.
+- **Live motion preview** of the selected trim plus an **estimated final size meter** before encoding.
+- Fit/crop, margin, filmstrip-free playback with play/pause, per-pass progress, final KB readout.
 - Pure-JVM **animated WebP muxer** (no NDK/FFmpeg): each frame comes from Android's still-image WebP
   encoder and is packed into a spec-correct RIFF `ANIM`/`ANMF` container.
 
@@ -137,3 +144,16 @@ frame back out as a still image.
 - ML Kit Subject Segmentation is an unbundled model (downloaded by Play services). If it is not
   available, Stickered falls back to the bundled offline person-segmentation model.
 - Sticker sounds are reserved in the data model/provider columns but not exposed in the UI yet.
+
+## Background removal roadmap
+The current cutout path (Subject AI → bundled person fallback → erase/restore brush) is in place.
+The next quality step is smarter object matting:
+
+1. Use `SubjectSegmentation` multi-subject masks (`enableMultipleSubjects`) and let the user tap the
+   subject(s) they want instead of always taking the whole foreground.
+2. Refine the confidence mask with an edge-aware guided filter / feather pass, then do color
+   decontamination on the 1–2 px halo so dark or green backgrounds don't bleed into the edge.
+3. For solid backgrounds, add a corner flood-fill / color-key fallback before invoking a model.
+4. For hair and fur, consider a small on-device alpha-matting model (MODNet/U2Net-style TFLite)
+   behind the same "Remove background" button.
+5. Cache masks per photo so the multi-photo queue can show a before/after toggle without rerunning inference.
