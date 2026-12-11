@@ -169,6 +169,38 @@ class PackRepository(
         }
     }
 
+    /**
+     * WhatsApp refuses packs with fewer than 3 stickers. Some sticker apps "solve" this by
+     * silently duplicating entries; we make that explicit here so a 1-2 sticker pack can still
+     * be handed off. Existing stickers are copied to new file names and keep their emoji/alt text.
+     */
+    suspend fun padPackToMinimum(packId: String): StickerPack = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val pack = store.pack(packId) ?: throw PackException("Pack not found")
+            if (pack.stickers.isEmpty()) throw PackException("Add at least one sticker first")
+            if (pack.stickers.size >= MIN_PACK) return@withLock pack
+
+            val dir = store.packDir(packId).also { it.mkdirs() }
+            val source = pack.stickers.first()
+            val sourceFile = store.stickerFile(pack, source)
+            if (!sourceFile.exists()) throw PackException("Sticker file is missing")
+
+            val additions = ArrayList<Sticker>()
+            while (pack.stickers.size + additions.size < MIN_PACK) {
+                val fileName = nextStickerFileName(dir)
+                val destination = File(dir, fileName)
+                val copied = runCatching { sourceFile.copyTo(destination, overwrite = false) }.isSuccess
+                if (!copied) throw PackException("Could not copy sticker")
+                additions += source.copy(id = UUID.randomUUID().toString(), fileName = fileName)
+            }
+
+            val updated = pack.copy(stickers = pack.stickers + additions).withVersionBump()
+            store.save(store.currentPacks().map { if (it.identifier == packId) updated else it })
+            notifyProvider()
+            updated
+        }
+    }
+
     suspend fun updateStickerMeta(
         packId: String,
         stickerId: String,

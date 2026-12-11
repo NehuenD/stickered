@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stickered.app.core.formatBytes
 import com.stickered.app.core.formatDuration
 import com.stickered.app.data.PackHealth
+import com.stickered.app.data.MIN_PACK
 import com.stickered.app.data.PackType
 import com.stickered.app.data.PackValidator
 import com.stickered.app.data.Sticker
@@ -451,6 +452,9 @@ private fun PackSummaryCard(
     onShowDoctor: () -> Unit,
 ) {
     val ready = health?.ready == true
+    val count = pack.stickers.size
+    val canPad = count in 1 until MIN_PACK
+    val sendEnabled = ready || canPad
     val accent = Color(pack.accentColor())
     Surface(
         modifier = Modifier
@@ -562,12 +566,26 @@ private fun PackSummaryCard(
             Spacer(Modifier.height(12.dp))
             androidx.compose.material3.Button(
                 onClick = onAddToWhatsApp,
-                enabled = ready,
+                enabled = sendEnabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                AppText(if (ready) "Add to WhatsApp" else "Add to WhatsApp")
+                AppText(
+                    when {
+                        ready -> "Add to WhatsApp"
+                        canPad -> "Add with copies"
+                        else -> "Add to WhatsApp"
+                    },
+                )
+            }
+            if (canPad) {
+                Spacer(Modifier.height(4.dp))
+                AppText(
+                    "WhatsApp needs 3; we can complete it with copies when you send.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (!ready && health != null) {
                 Spacer(Modifier.height(4.dp))

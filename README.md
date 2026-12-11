@@ -13,6 +13,9 @@ The app ships in **Argentine Spanish by default**, with an English switch in Set
 
 ### Packs
 - Create static or animated packs (3–30 stickers, exactly like WhatsApp requires).
+- **Single-sticker shortcut**: WhatsApp itself refuses packs with fewer than 3. For 1–2 sticker
+  packs, Stickered offers “Add with copies” — it duplicates the sticker to reach 3, sends the pack,
+  and lets you replace the copies with real stickers later.
 - Live **pack health / doctor** that re-implements WhatsApp's real validator: dimensions, byte caps,
   frame durations, tray icon, emoji and alt-text limits, identifier rules.
 - **Re-sync awareness**: every add, delete, reorder, tray or alt-text change bumps
@@ -145,6 +148,8 @@ frame back out as a still image.
 
 ## Known constraints / notes
 - Argentine Spanish is the default; Settings → Idioma switches to English instantly and is persisted.
+- WhatsApp's 3-sticker minimum is enforced by WhatsApp itself. “Add with copies” duplicates the
+  1–2 existing stickers to satisfy it; the copies remain in the pack until you replace them.
 - Animated WebP import is not supported (video/GIF only). Existing animated stickers can still be
   previewed and used as tray icons.
 - Overlay images are placed as-is: images without transparency become a rectangular layer. Text/image

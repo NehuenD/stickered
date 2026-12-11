@@ -13,6 +13,8 @@ import com.stickered.app.StickeredApp
 import com.stickered.app.data.ANIMATED_LIMIT_BYTES
 import com.stickered.app.data.AppSettings
 import com.stickered.app.data.InboxItem
+import com.stickered.app.data.MAX_PACK
+import com.stickered.app.data.MIN_PACK
 import com.stickered.app.data.PACK_ACCENTS
 import com.stickered.app.data.PackException
 import com.stickered.app.data.PackStore
@@ -125,6 +127,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _whatsappPrompt = MutableStateFlow<StickerPack?>(null)
     val whatsappPrompt: StateFlow<StickerPack?> = _whatsappPrompt.asStateFlow()
+
+    private val _padPrompt = MutableStateFlow<StickerPack?>(null)
+    val padPrompt: StateFlow<StickerPack?> = _padPrompt.asStateFlow()
 
     private val _whatsAppLaunches = Channel<WhatsAppLaunchRequest>(Channel.BUFFERED)
     val whatsAppLaunches = _whatsAppLaunches.receiveAsFlow()
@@ -624,9 +629,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun requestWhatsApp(pack: StickerPack) {
+        if (pack.stickers.isEmpty()) {
+            notify("Add at least one sticker first")
+            return
+        }
         val targets = WhatsAppGateway.installedTargets(context).also { _whatsappTargets.value = it }
+        if (targets.isEmpty()) {
+            notify("Install WhatsApp to add this pack")
+            return
+        }
+        if (pack.stickers.size < MIN_PACK) {
+            _padPrompt.value = pack
+            return
+        }
         when (targets.size) {
-            0 -> notify("Install WhatsApp to add this pack")
             1 -> addToWhatsApp(pack, targets.first().packageName)
             else -> _whatsappPrompt.value = pack
         }
@@ -634,6 +650,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissWhatsAppPrompt() {
         _whatsappPrompt.value = null
+    }
+
+    fun dismissPadPrompt() {
+        _padPrompt.value = null
+    }
+
+    fun padAndSend() {
+        val pack = _padPrompt.value ?: return
+        _padPrompt.value = null
+        viewModelScope.launch {
+            _busy.value = "Adding copies"
+            try {
+                val padded = repository.padPackToMinimum(pack.identifier)
+                val copies = padded.stickers.size - pack.stickers.size
+                notify("$copies ${if (copies == 1) "copy" else "copies"} added")
+                refreshStorage()
+                requestWhatsApp(padded)
+            } catch (t: Throwable) {
+                notify(t.message ?: "Could not prepare this pack")
+            } finally {
+                _busy.value = null
+            }
+        }
     }
 
     fun addToWhatsApp(pack: StickerPack, targetPackage: String?) {

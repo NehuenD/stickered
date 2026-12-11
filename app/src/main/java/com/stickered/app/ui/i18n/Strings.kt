@@ -162,6 +162,10 @@ private val esArRules = listOf(
     rule("^(\\d+) imported, (\\d+) failed$") {
         "Se importaron ${match(it, 1)}, fallaron ${match(it, 2)}"
     },
+    rule("^(\\d+) copies? added$") { n ->
+        val count = match(n, 1).toInt()
+        if (count == 1) "Se agregó 1 copia" else "Se agregaron $count copias"
+    },
     rule("^(\\d+) frames$") { n ->
         val count = match(n, 1).toInt()
         if (count == 1) "1 cuadro" else "$count cuadros"
@@ -354,6 +358,18 @@ private val esArTranslations = mapOf(
     "Duplicate" to "Duplicar",
     "Duplicate pack" to "Duplicar pack",
     "Add to WhatsApp" to "Agregar a WhatsApp",
+    "Add with copies" to "Agregar con copias",
+    "WhatsApp needs 3 stickers" to "WhatsApp necesita 3 stickers",
+    "WhatsApp needs 3; we can complete it with copies when you send." to
+        "WhatsApp necesita 3; al enviar, lo completamos con copias.",
+    "Add copies and send" to "Agregar copias y enviar",
+    "Adding copies" to "Agregando copias",
+    "Add at least one sticker first" to "Primero agregá al menos un sticker",
+    "Could not prepare this pack" to "No se pudo preparar este pack",
+    "Only 1 sticker here. WhatsApp needs at least 3, so 2 identical copies will be added when you send. You can replace the copies with real stickers later." to
+        "Acá hay un solo sticker. WhatsApp necesita al menos 3, así que al enviar se van a agregar 2 copias idénticas. Después podés reemplazarlas por stickers de verdad.",
+    "Only 2 stickers here. WhatsApp needs at least 3, so 1 identical copy will be added when you send. You can replace it with a real sticker later." to
+        "Acá hay 2 stickers. WhatsApp necesita al menos 3, así que al enviar se va a agregar 1 copia idéntica. Después podés reemplazarla por un sticker de verdad.",
     "Re-sync" to "Resincronizar",
     "Turn them into stickers in one go." to "Convertilos en stickers de una vez.",
 
@@ -539,6 +555,8 @@ private val esArTranslations = mapOf(
     "Sticker removed" to "Sticker eliminado",
     "Sticker updated" to "Sticker actualizado",
     "Sticker could not be decoded" to "No se pudo decodificar el sticker",
+    "Sticker file is missing" to "Falta el archivo del sticker",
+    "Could not copy sticker" to "No se pudo copiar el sticker",
     "Could not replace sticker" to "No se pudo reemplazar el sticker",
     "Could not write sticker file" to "No se pudo escribir el archivo del sticker",
     "Could not write tray icon" to "No se pudo escribir el ícono de bandeja",

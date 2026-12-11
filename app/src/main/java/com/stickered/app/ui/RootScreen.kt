@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stickered.app.data.StickerPack
 import com.stickered.app.ui.animated.AnimatedScreen
 import com.stickered.app.ui.components.LoadingOverlay
 import com.stickered.app.ui.home.HomeScreen
@@ -49,6 +50,7 @@ fun StickeredRoot(app: AppViewModel) {
     val message by app.message.collectAsStateWithLifecycle()
     val busy by app.busy.collectAsStateWithLifecycle()
     val prompt by app.whatsappPrompt.collectAsStateWithLifecycle()
+    val padPrompt by app.padPrompt.collectAsStateWithLifecycle()
     val targets by app.whatsappTargets.collectAsStateWithLifecycle()
     val whatsAppError by app.whatsAppError.collectAsStateWithLifecycle()
     val strings = stringsFor(settings.language)
@@ -130,8 +132,51 @@ fun StickeredRoot(app: AppViewModel) {
                 onDismiss = { app.dismissWhatsAppError() },
             )
         }
+
+        padPrompt?.let { pack ->
+            PadPackDialog(
+                pack = pack,
+                onConfirm = { app.padAndSend() },
+                onDismiss = { app.dismissPadPrompt() },
+            )
+        }
     }
     }
+}
+
+@Composable
+private fun PadPackDialog(
+    pack: StickerPack,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val message = if (pack.stickers.size == 1) {
+        strings.t(
+            "Only 1 sticker here. WhatsApp needs at least 3, so 2 identical copies will be added when you send. You can replace the copies with real stickers later.",
+        )
+    } else {
+        strings.t(
+            "Only 2 stickers here. WhatsApp needs at least 3, so 1 identical copy will be added when you send. You can replace it with a real sticker later.",
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { AppText("WhatsApp needs 3 stickers") },
+        text = {
+            AppText(
+                message,
+                translate = false,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { AppText("Add copies and send") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { AppText("Cancel") }
+        },
+    )
 }
 
 @Composable
