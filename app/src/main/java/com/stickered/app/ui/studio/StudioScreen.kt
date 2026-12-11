@@ -1,5 +1,9 @@
 package com.stickered.app.ui.studio
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -112,12 +116,12 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text(
+                    AppText(
                         "Opening photo ${pending.index + 1} of ${pending.total}",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(12.dp))
-                    TextButton(onClick = { app.cancelStudioQueue() }) { Text("Cancel") }
+                    TextButton(onClick = { app.cancelStudioQueue() }) { AppText("Cancel") }
                 }
             }
         } else {
@@ -168,10 +172,10 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = requestClose, enabled = !saving) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close studio")
+                Icon(Icons.Rounded.Close, contentDescription = tr("Close studio"))
             }
             Column(Modifier.weight(1f)) {
-                Text(
+                AppText(
                     when {
                         route.replaceStickerId != null -> "Replace image"
                         currentQueue != null -> "Photo ${currentQueue.index + 1} of ${currentQueue.total}"
@@ -179,8 +183,9 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                     },
                     style = MaterialTheme.typography.titleLarge,
                 )
-                Text(
+                AppText(
                     pack.name,
+                    translate = false,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -191,7 +196,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                 } else {
                     Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    AppText(
                         if (currentQueue != null && currentQueue.index + 1 < currentQueue.total) "Save & next"
                         else "Save",
                     )
@@ -206,14 +211,14 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                     .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                AppText(
                     "${currentQueue.saved} saved" + if (currentQueue.failed > 0) " \u00b7 ${currentQueue.failed} skipped" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { app.skipStudioQueue() }) { Text("Skip") }
-                TextButton(onClick = { confirmAutoFinish = true }) { Text("Auto-add rest") }
+                TextButton(onClick = { app.skipStudioQueue() }) { AppText("Skip") }
+                TextButton(onClick = { confirmAutoFinish = true }) { AppText("Auto-add rest") }
             }
         }
 
@@ -237,7 +242,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                 },
             )
             Spacer(Modifier.width(8.dp))
-            Text(
+            AppText(
                 if (state.estimatedBytes > session.limitBytes) {
                     "Over ${formatBytes(session.limitBytes.toLong())} - quality drops automatically on save"
                 } else {
@@ -267,7 +272,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                 if (preview != null) {
                     Image(
                         bitmap = preview.asImageBitmap(),
-                        contentDescription = "Sticker preview",
+                        contentDescription = tr("Sticker preview"),
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(state.tool, state.selectedTextId, state.brushRestore, state.brushRadius) {
@@ -308,7 +313,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(12.dp))
-                                Text(state.busyLabel ?: "", style = MaterialTheme.typography.bodyMedium)
+                                AppText(state.busyLabel ?: "", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -323,7 +328,7 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
                             .background(Color(0xFF171614).copy(alpha = 0.7f))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text(
+                        AppText(
                             "Drag the text to place it",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -427,11 +432,11 @@ fun StudioScreen(app: AppViewModel, route: Route.Studio) {
 private fun StudioUnavailable(app: AppViewModel, title: String, message: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            AppText(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium)
+            AppText(message, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { app.back() }) { Text("Go back") }
+            Button(onClick = { app.back() }) { AppText("Go back") }
         }
     }
 }
@@ -480,7 +485,7 @@ private fun StudioToolbar(tool: StudioTool, onTool: (StudioTool) -> Unit) {
                 ) {
                     Icon(item.icon, null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.height(3.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall)
+                    AppText(label, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -508,21 +513,21 @@ private fun CutoutPanel(
         Button(onClick = onCutout, modifier = Modifier.weight(1f)) {
             Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(if (state.draft.isCutOut) "Run cutout again" else "Remove background")
+            AppText(if (state.draft.isCutOut) "Run cutout again" else "Remove background")
         }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onReset) { Text("Reset brush") }
+        OutlinedButton(onClick = onReset) { AppText("Reset brush") }
     }
     if (state.engineLabel != null) {
         Spacer(Modifier.height(6.dp))
-        Text(
+        AppText(
             state.engineLabel,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     if (state.draft.isCutOut) {
-        TextButton(onClick = onClearCutout) { Text("Undo cutout") }
+        TextButton(onClick = onClearCutout) { AppText("Undo cutout") }
     }
 
     Spacer(Modifier.height(10.dp))
@@ -530,15 +535,15 @@ private fun CutoutPanel(
         FilterChip(
             selected = !state.brushRestore,
             onClick = { onBrushMode(false) },
-            label = { Text("Erase") },
+            label = { AppText("Erase") },
         )
         FilterChip(
             selected = state.brushRestore,
             onClick = { onBrushMode(true) },
-            label = { Text("Restore") },
+            label = { AppText("Restore") },
         )
         Spacer(Modifier.weight(1f))
-        Text(
+        AppText(
             "Brush ${state.brushRadius}px",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -549,7 +554,7 @@ private fun CutoutPanel(
         onValueChange = { onBrushRadius(it.roundToInt()) },
         valueRange = 6f..90f,
     )
-    Text(
+    AppText(
         if (state.brushRestore) {
             "Paint over areas to bring them back."
         } else {
@@ -574,7 +579,7 @@ private fun OutlinePanel(
     )
     if (state.style.outlineEnabled) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Width", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+            AppText("Width", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
             Slider(
                 value = state.style.outlineWidth.toFloat(),
                 onValueChange = { onUpdate { style -> style.copy(outlineWidth = it.roundToInt()) } },
@@ -582,10 +587,10 @@ private fun OutlinePanel(
                 steps = 15,
                 modifier = Modifier.weight(1f),
             )
-            Text("${state.style.outlineWidth}px", style = MaterialTheme.typography.labelSmall)
+            AppText("${state.style.outlineWidth}px", style = MaterialTheme.typography.labelSmall)
         }
         Spacer(Modifier.height(4.dp))
-        Text("Color", style = MaterialTheme.typography.labelMedium)
+        AppText("Color", style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(6.dp))
         ColorRow(
             selected = state.style.outlineColor,
@@ -601,14 +606,14 @@ private fun OutlinePanel(
     )
     if (state.style.shadowEnabled) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Offset", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+            AppText("Offset", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
             Slider(
                 value = state.style.shadowOffset.toFloat(),
                 onValueChange = { onUpdate { style -> style.copy(shadowOffset = it.roundToInt()) } },
                 valueRange = 0f..24f,
                 modifier = Modifier.weight(1f),
             )
-            Text("${state.style.shadowOffset}px", style = MaterialTheme.typography.labelSmall)
+            AppText("${state.style.shadowOffset}px", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -623,16 +628,16 @@ private fun TextPanel(
     onDelete: (String) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Text layers", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        AppText("Text layers", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         Button(onClick = onAdd) {
             Icon(Icons.Rounded.Add, null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Add text")
+            AppText("Add text")
         }
     }
     if (state.style.textLayers.isEmpty()) {
         Spacer(Modifier.height(10.dp))
-        Text(
+        AppText(
             "Add a caption to the sticker. Drag it on the preview to position it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -645,7 +650,7 @@ private fun TextPanel(
             FilterChip(
                 selected = state.selectedTextId == layer.id,
                 onClick = { onSelect(layer.id) },
-                label = { Text("Text ${index + 1}") },
+                label = { AppText("Text ${index + 1}") },
             )
         }
     }
@@ -653,7 +658,7 @@ private fun TextPanel(
     val layer = state.selectedText
     if (layer == null) {
         Spacer(Modifier.height(8.dp))
-        Text(
+        AppText(
             "Select a text layer to edit it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -665,7 +670,7 @@ private fun TextPanel(
     OutlinedTextField(
         value = layer.text,
         onValueChange = { onUpdate(layer.copy(text = it.take(120))) },
-        label = { Text("Caption") },
+        label = { AppText("Caption") },
         modifier = Modifier.fillMaxWidth(),
         minLines = 1,
         maxLines = 3,
@@ -685,11 +690,11 @@ private fun TextPanel(
         onChange = { onUpdate(layer.copy(rotation = it)) },
     )
     Spacer(Modifier.height(2.dp))
-    Text("Fill", style = MaterialTheme.typography.labelMedium)
+    AppText("Fill", style = MaterialTheme.typography.labelMedium)
     Spacer(Modifier.height(5.dp))
     ColorRow(selected = layer.color, onSelect = { onUpdate(layer.copy(color = it)) })
     Spacer(Modifier.height(8.dp))
-    Text("Stroke", style = MaterialTheme.typography.labelMedium)
+    AppText("Stroke", style = MaterialTheme.typography.labelMedium)
     Spacer(Modifier.height(5.dp))
     ColorRow(selected = layer.strokeColor, onSelect = { onUpdate(layer.copy(strokeColor = it)) })
     SliderRow(
@@ -717,13 +722,13 @@ private fun TextPanel(
         FilterChip(
             selected = layer.uppercase,
             onClick = { onUpdate(layer.copy(uppercase = !layer.uppercase)) },
-            label = { Text("AA") },
+            label = { AppText("AA") },
         )
         Spacer(Modifier.weight(1f))
         TextButton(onClick = { onDelete(layer.id) }) {
             Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Remove")
+            AppText("Remove")
         }
     }
 }
@@ -740,12 +745,12 @@ private fun AdjustPanel(
         FilterChip(
             selected = state.style.fitMode == StickerEncoder.FitMode.FIT,
             onClick = { onUpdate { it.copy(fitMode = StickerEncoder.FitMode.FIT) } },
-            label = { Text("Fit with padding") },
+            label = { AppText("Fit with padding") },
         )
         FilterChip(
             selected = state.style.fitMode == StickerEncoder.FitMode.CROP,
             onClick = { onUpdate { it.copy(fitMode = StickerEncoder.FitMode.CROP) } },
-            label = { Text("Crop to square") },
+            label = { AppText("Crop to square") },
         )
     }
     SliderRow(
@@ -766,17 +771,17 @@ private fun AdjustPanel(
         OutlinedButton(onClick = onRotate, modifier = Modifier.weight(1f)) {
             Icon(Icons.Rounded.RotateRight, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Rotate")
+            AppText("Rotate")
         }
         OutlinedButton(onClick = onFlip, modifier = Modifier.weight(1f)) {
             Icon(Icons.Rounded.Flip, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Flip")
+            AppText("Flip")
         }
         OutlinedButton(onClick = onReset, modifier = Modifier.weight(1f)) {
             Icon(Icons.Rounded.RestartAlt, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Reset")
+            AppText("Reset")
         }
     }
     SwitchRow(
@@ -796,14 +801,14 @@ private fun SliderRow(
     onChange: (Float) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+        AppText(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             onValueChange = onChange,
             valueRange = valueRange,
             modifier = Modifier.weight(1f),
         )
-        Text(display, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(50.dp))
+        AppText(display, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(50.dp))
     }
 }
 

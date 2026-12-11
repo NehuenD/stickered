@@ -1,5 +1,7 @@
 package com.stickered.app.ui
 
+import com.stickered.app.ui.i18n.AppText
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stickered.app.ui.animated.AnimatedScreen
 import com.stickered.app.ui.components.LoadingOverlay
 import com.stickered.app.ui.home.HomeScreen
+import com.stickered.app.ui.i18n.LocalStrings
+import com.stickered.app.ui.i18n.stringsFor
 import com.stickered.app.ui.inbox.InboxScreen
 import com.stickered.app.ui.pack.PackScreen
 import com.stickered.app.ui.settings.SettingsSheet
@@ -46,6 +51,7 @@ fun StickeredRoot(app: AppViewModel) {
     val prompt by app.whatsappPrompt.collectAsStateWithLifecycle()
     val targets by app.whatsappTargets.collectAsStateWithLifecycle()
     val whatsAppError by app.whatsAppError.collectAsStateWithLifecycle()
+    val strings = stringsFor(settings.language)
     val snackbar = remember { SnackbarHostState() }
     var showSettings by remember { mutableStateOf(false) }
     var pendingWhatsApp by remember { mutableStateOf<WhatsAppLaunchRequest?>(null) }
@@ -72,13 +78,14 @@ fun StickeredRoot(app: AppViewModel) {
 
     LaunchedEffect(message) {
         val current = message ?: return@LaunchedEffect
-        snackbar.showSnackbar(current.text)
+        snackbar.showSnackbar(strings.t(current.text))
         app.clearMessage(current.id)
     }
 
     BackHandler(enabled = routes.size > 1) { app.back() }
 
-    StickeredTheme(themeMode = settings.themeMode) {
+    CompositionLocalProvider(LocalStrings provides strings) {
+        StickeredTheme(themeMode = settings.themeMode) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
@@ -124,6 +131,7 @@ fun StickeredRoot(app: AppViewModel) {
             )
         }
     }
+    }
 }
 
 @Composable
@@ -131,15 +139,15 @@ private fun WhatsAppErrorDialog(error: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("WhatsApp rejected this pack") },
+        title = { AppText("WhatsApp rejected this pack") },
         text = {
-            Text(
+            AppText(
                 error,
                 style = MaterialTheme.typography.bodySmall,
             )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { AppText("Close") }
         },
         dismissButton = {
             TextButton(
@@ -147,7 +155,7 @@ private fun WhatsAppErrorDialog(error: String, onDismiss: () -> Unit) {
                     clipboard.setText(AnnotatedString(error))
                     onDismiss()
                 },
-            ) { Text("Copy") }
+            ) { AppText("Copy") }
         },
     )
 }
@@ -161,10 +169,10 @@ private fun WhatsAppChooserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Send to which WhatsApp?") },
+        title = { AppText("Send to which WhatsApp?") },
         text = {
             androidx.compose.foundation.layout.Column {
-                Text(
+                AppText(
                     "Both WhatsApp apps are installed. Pick the one that should receive \u201C$packName\u201D.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -172,13 +180,13 @@ private fun WhatsAppChooserDialog(
                     TextButton(
                         onClick = { onPick(target) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(target.label) }
+                    ) { AppText(target.label) }
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { AppText("Cancel") }
         },
     )
 }

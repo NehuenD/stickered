@@ -1,5 +1,7 @@
 package com.stickered.app.ui.components
 
+import com.stickered.app.ui.i18n.AppText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -164,7 +166,7 @@ fun Pill(
         contentColor = content,
         border = border?.let { BorderStroke(1.dp, it) },
     ) {
-        Text(
+        AppText(
             text = text,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelSmall,
@@ -181,7 +183,7 @@ fun StatChip(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
     ) {
-        Text(
+        AppText(
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelMedium,
@@ -197,9 +199,9 @@ fun SectionHeader(title: String, trailing: String? = null, modifier: Modifier = 
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        AppText(title, style = MaterialTheme.typography.titleLarge)
         if (trailing != null) {
-            Text(
+            AppText(
                 trailing,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -223,8 +225,8 @@ fun BudgetMeter(
     }
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
+            AppText(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AppText(
                 "${formatBytes(usedBytes)} / ${formatBytes(limitBytes)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = if (ratio > 1f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
@@ -328,7 +330,7 @@ fun LoadingOverlay(label: String, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(16.dp))
-                Text(label, style = MaterialTheme.typography.bodyMedium)
+                AppText(label, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -349,8 +351,8 @@ fun ProgressBanner(
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
+                AppText(title, style = MaterialTheme.typography.titleSmall)
+                AppText(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
             }
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
@@ -371,7 +373,7 @@ fun ProgressBanner(
 @Composable
 fun ThumbnailBadge(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     Surface(modifier = modifier, shape = RoundedCornerShape(8.dp), color = color) {
-        Text(
+        AppText(
             text,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
@@ -398,8 +400,8 @@ fun ConfirmDialog(
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+        title = { AppText(title) },
+        text = { AppText(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
             androidx.compose.material3.Button(
                 onClick = { onConfirm(); onDismiss() },
@@ -411,10 +413,10 @@ fun ConfirmDialog(
                 } else {
                     androidx.compose.material3.ButtonDefaults.buttonColors()
                 },
-            ) { Text(confirmLabel) }
+            ) { AppText(confirmLabel) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { AppText("Cancel") }
         },
     )
 }
@@ -432,12 +434,12 @@ fun TextPromptDialog(
     var value by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { AppText(title) },
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = value,
                 onValueChange = { value = it.take(maxLength) },
-                label = { Text(label) },
+                label = { AppText(label) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -446,10 +448,10 @@ fun TextPromptDialog(
             androidx.compose.material3.TextButton(
                 onClick = { onConfirm(value.trim()); onDismiss() },
                 enabled = value.isNotBlank(),
-            ) { Text(confirmLabel) }
+            ) { AppText(confirmLabel) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { AppText("Cancel") }
         },
     )
 }
@@ -469,9 +471,9 @@ fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            AppText(title, style = MaterialTheme.typography.titleSmall)
             if (subtitle != null) {
-                Text(
+                AppText(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

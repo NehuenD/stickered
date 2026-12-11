@@ -1,5 +1,9 @@
 package com.stickered.app.ui.inbox
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -90,11 +94,11 @@ fun InboxScreen(app: AppViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { app.back() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(Icons.Rounded.ArrowBack, contentDescription = tr("Back"))
             }
             Column(Modifier.weight(1f)) {
-                Text("Inbox", style = MaterialTheme.typography.titleLarge)
-                Text(
+                AppText("Inbox", style = MaterialTheme.typography.titleLarge)
+                AppText(
                     "${items.size} shared ${if (items.size == 1) "item" else "items"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -104,7 +108,7 @@ fun InboxScreen(app: AppViewModel) {
                 TextButton(onClick = { app.clearInbox() }) {
                     Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Clear")
+                    AppText("Clear")
                 }
             }
         }
@@ -136,9 +140,9 @@ fun InboxScreen(app: AppViewModel) {
                             Icon(Icons.Rounded.Inbox, null, modifier = Modifier.size(28.dp), tint = Color(0xFF171614))
                         }
                         Spacer(Modifier.height(16.dp))
-                        Text("Inbox empty", style = MaterialTheme.typography.titleLarge)
+                        AppText("Inbox empty", style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(6.dp))
-                        Text(
+                        AppText(
                             "Share photos or videos to Stickered from Gallery, Chrome or any app to collect them here.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -173,7 +177,7 @@ fun InboxScreen(app: AppViewModel) {
                         } else {
                             Icon(Icons.Rounded.PhotoLibrary, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Import ${photos.size} ${if (photos.size == 1) "photo" else "photos"}")
+                            AppText("Import ${photos.size} ${if (photos.size == 1) "photo" else "photos"}")
                         }
                     }
                 }
@@ -203,13 +207,13 @@ fun InboxScreen(app: AppViewModel) {
                     ) {
                         Icon(Icons.Rounded.Movie, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Import ${videos.size} ${if (videos.size == 1) "clip" else "clips"}")
+                        AppText("Import ${videos.size} ${if (videos.size == 1) "clip" else "clips"}")
                     }
                 }
             }
 
             item {
-                Text(
+                AppText(
                     "Items are copied into Stickered while importing. Imports are removed from the inbox automatically.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -226,7 +230,7 @@ private fun InboxSectionHeader(title: String, count: Int, icon: androidx.compose
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        AppText(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         Pill("$count", container = MaterialTheme.colorScheme.surfaceVariant)
     }
 }
@@ -247,13 +251,13 @@ private fun DestinationRow(
         FilterChip(
             selected = selected == null,
             onClick = { onSelect(null) },
-            label = { Text(autoLabel) },
+            label = { AppText(autoLabel) },
         )
         packs.forEach { pack ->
             FilterChip(
                 selected = selected == pack.identifier,
                 onClick = { onSelect(pack.identifier) },
-                label = { Text(pack.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { AppText(pack.name, maxLines = 1, overflow = TextOverflow.Ellipsis, translate = false) },
             )
         }
     }
@@ -292,7 +296,7 @@ private fun InboxRow(app: AppViewModel, item: InboxItem, onRemove: () -> Unit) {
                         .background(Color(0xFF171614).copy(alpha = 0.7f))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 ) {
-                    Text(
+                    AppText(
                         item.mimeType.substringAfter('/').uppercase().take(4),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
@@ -301,13 +305,16 @@ private fun InboxRow(app: AppViewModel, item: InboxItem, onRemove: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    item.displayName.ifBlank { if (item.isVideo) "Shared clip" else "Shared photo" },
+                AppText(
+                    item.displayName.ifBlank {
+                        if (item.isVideo) tr("Shared clip") else tr("Shared photo")
+                    },
+                    translate = false,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                AppText(
                     "${formatBytes(file.length())} \u00b7 ${item.mimeType}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -316,7 +323,7 @@ private fun InboxRow(app: AppViewModel, item: InboxItem, onRemove: () -> Unit) {
                 )
             }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Rounded.Delete, contentDescription = "Remove", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Delete, contentDescription = tr("Remove"), modifier = Modifier.size(18.dp))
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.stickered.app.ui.pack
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -207,7 +211,7 @@ fun PackScreen(app: AppViewModel, packId: String) {
                             arrangeMode = !arrangeMode
                             firstSelected = null
                         }) {
-                            Text(if (arrangeMode) "Done" else "Arrange")
+                            AppText(if (arrangeMode) "Done" else "Arrange")
                         }
                     }
                 }
@@ -222,9 +226,9 @@ fun PackScreen(app: AppViewModel, packId: String) {
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.height(12.dp))
-                        Text("Empty canvas", style = MaterialTheme.typography.titleLarge)
+                        AppText("Empty canvas", style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(6.dp))
-                        Text(
+                        AppText(
                             if (pack.isAnimated) "Add a video or GIF to start. You'll preview the trim and size before encoding."
                             else "Add photos to start. Quick add them as-is, or edit each one in the studio.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -234,7 +238,7 @@ fun PackScreen(app: AppViewModel, packId: String) {
                         FilledTonalButton(onClick = { showAddSheet = true }) {
                             Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Add stickers")
+                            AppText("Add stickers")
                         }
                     }
                 }
@@ -380,11 +384,12 @@ private fun PackTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(Icons.Rounded.ArrowBack, contentDescription = tr("Back"))
         }
         Column(Modifier.weight(1f)) {
-            Text(
+            AppText(
                 pack.name,
+                translate = false,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -397,7 +402,7 @@ private fun PackTopBar(
                         .background(Color(pack.accentColor())),
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(
+                AppText(
                     if (pack.isAnimated) "Animated pack" else "Static pack",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -406,29 +411,29 @@ private fun PackTopBar(
         }
         Box {
             IconButton(onClick = { onShowMenu(true) }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                Icon(Icons.Rounded.MoreVert, contentDescription = tr("More"))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { onShowMenu(false) },
             ) {
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Rename") },
+                    text = { AppText("Rename") },
                     leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                     onClick = { onShowMenu(false); onRename() },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Duplicate pack") },
+                    text = { AppText("Duplicate pack") },
                     leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
                     onClick = { onShowMenu(false); onDuplicate() },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Pack doctor") },
+                    text = { AppText("Pack doctor") },
                     leadingIcon = { Icon(Icons.Rounded.Info, null) },
                     onClick = { onShowMenu(false); onDoctor() },
                 )
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text("Delete pack") },
+                    text = { AppText("Delete pack") },
                     leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                     onClick = { onShowMenu(false); onDelete() },
                 )
@@ -491,7 +496,7 @@ private fun PackSummaryCard(
                         pack.imageDataVersion > pack.lastSyncedVersion -> "Changed since last send"
                         else -> "WhatsApp has this version"
                     }
-                    Text(
+                    AppText(
                         syncText,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (pack.imageDataVersion > pack.lastSyncedVersion) {
@@ -509,7 +514,7 @@ private fun PackSummaryCard(
                 health == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Checking pack\u2026", style = MaterialTheme.typography.bodySmall)
+                    AppText("Checking pack\u2026", style = MaterialTheme.typography.bodySmall)
                 }
 
                 ready -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,7 +528,7 @@ private fun PackSummaryCard(
                         Icon(Icons.Rounded.Check, null, modifier = Modifier.size(14.dp), tint = Color(0xFF171614))
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text("Ready for WhatsApp", style = MaterialTheme.typography.labelLarge)
+                    AppText("Ready for WhatsApp", style = MaterialTheme.typography.labelLarge)
                 }
 
                 else -> {
@@ -537,17 +542,17 @@ private fun PackSummaryCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Warning, null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(
+                                AppText(
                                     "Fix ${health.blockers.size} issue${if (health.blockers.size == 1) "" else "s"} before sending",
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
                             health.blockers.take(3).forEach { issue ->
-                                Text("\u2022 ${issue.message}", style = MaterialTheme.typography.bodySmall)
+                                AppText("\u2022 ${issue.message}", style = MaterialTheme.typography.bodySmall)
                             }
                             if (health.blockers.size > 3) {
-                                TextButton(onClick = onShowDoctor) { Text("See all") }
+                                TextButton(onClick = onShowDoctor) { AppText("See all") }
                             }
                         }
                     }
@@ -562,12 +567,12 @@ private fun PackSummaryCard(
             ) {
                 Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (ready) "Add to WhatsApp" else "Add to WhatsApp")
+                AppText(if (ready) "Add to WhatsApp" else "Add to WhatsApp")
             }
             if (!ready && health != null) {
                 Spacer(Modifier.height(4.dp))
                 TextButton(onClick = onShowDoctor, modifier = Modifier.fillMaxWidth()) {
-                    Text("Open pack doctor")
+                    AppText("Open pack doctor")
                 }
             }
         }
@@ -616,7 +621,7 @@ private fun StickerTile(
                         .background(if (selected) MaterialTheme.colorScheme.secondary else Color(0xFF171614).copy(alpha = 0.7f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    AppText(
                         (index + 1).toString(),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (selected) Color(0xFF171614) else Color.White,
@@ -632,7 +637,7 @@ private fun StickerTile(
                         .background(Color(0xFF171614).copy(alpha = 0.72f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    AppText(
                         (index + 1).toString(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
@@ -650,7 +655,7 @@ private fun StickerTile(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(10.dp))
-                        Text(
+                        AppText(
                             formatDuration(durationMs),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
@@ -680,7 +685,7 @@ private fun StickerTile(
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 ) {
-                    Text(sticker.emojis.first(), style = MaterialTheme.typography.labelSmall)
+                    AppText(sticker.emojis.first(), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -709,7 +714,7 @@ private fun AddTile(animated: Boolean, enabled: Boolean, onClick: () -> Unit) {
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            AppText(
                 if (enabled) "Add" else "Full",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -732,7 +737,7 @@ private fun PackContractCard(pack: StickerPack) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Info, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("WhatsApp contract", style = MaterialTheme.typography.labelLarge)
+                AppText("WhatsApp contract", style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(8.dp))
             ContractRow("Pack ID", pack.identifier)
@@ -746,8 +751,8 @@ private fun PackContractCard(pack: StickerPack) {
 @Composable
 private fun ContractRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
+        AppText(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AppText(
             value,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
@@ -761,11 +766,11 @@ private fun ContractRow(label: String, value: String) {
 private fun MissingPack(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("This pack is gone", style = MaterialTheme.typography.headlineSmall)
+            AppText("This pack is gone", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
-            Text("It may have been deleted.", style = MaterialTheme.typography.bodyMedium)
+            AppText("It may have been deleted.", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
-            FilledTonalButton(onClick = onBack) { Text("Go back") }
+            FilledTonalButton(onClick = onBack) { AppText("Go back") }
         }
     }
 }
@@ -793,9 +798,9 @@ private fun AddStickerSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 40.dp),
         ) {
-            Text("Add to ${if (animated) "animated" else "static"} pack", style = MaterialTheme.typography.headlineSmall)
+            AppText("Add to ${if (animated) "animated" else "static"} pack", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
-            Text(
+            AppText(
                 if (animated) {
                     "You will preview the selected trim and estimated file size before encoding. Frame 0 is what WhatsApp loops on."
                 } else {
@@ -843,7 +848,7 @@ private fun AddStickerSheet(
                 onClick = onOpenInbox,
             )
             Spacer(Modifier.height(10.dp))
-            Text(
+            AppText(
                 "A pack needs at least 3 stickers before WhatsApp accepts it.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -880,8 +885,8 @@ private fun SheetOption(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(
+                AppText(title, style = MaterialTheme.typography.titleSmall)
+                AppText(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

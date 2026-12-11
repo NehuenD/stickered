@@ -1,5 +1,9 @@
 package com.stickered.app.ui.pack
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -120,9 +124,10 @@ fun StickerDetailSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Sticker detail", style = MaterialTheme.typography.headlineSmall)
-                    Text(
+                    AppText("Sticker detail", style = MaterialTheme.typography.headlineSmall)
+                    AppText(
                         sticker.fileName,
+                        translate = false,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -151,7 +156,7 @@ fun StickerDetailSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(18.dp),
-                        contentDescription = "Sticker preview",
+                        contentDescription = tr("Sticker preview"),
                     )
                     if (pack.isAnimated) {
                         Row(
@@ -164,7 +169,7 @@ fun StickerDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Text(
+                            AppText(
                                 "${formatDuration(checker?.durationMs ?: 0L)} \u00b7 ${checker?.frameCount ?: 0} frames",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White,
@@ -230,7 +235,7 @@ fun StickerDetailSheet(
                             Row {
                                 Icon(Icons.Rounded.Warning, null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(issue.message, style = MaterialTheme.typography.bodySmall)
+                                AppText(issue.message, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -245,7 +250,7 @@ fun StickerDetailSheet(
                 ) {
                     Icon(Icons.Rounded.RestartAlt, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Replace image")
+                    AppText("Replace image")
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -255,7 +260,7 @@ fun StickerDetailSheet(
             ) {
                 Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Use as tray icon")
+                AppText("Use as tray icon")
             }
             Spacer(Modifier.height(8.dp))
             Button(
@@ -268,7 +273,7 @@ fun StickerDetailSheet(
             ) {
                 Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Delete sticker")
+                AppText("Delete sticker")
             }
             Spacer(Modifier.height(40.dp))
         }
@@ -320,19 +325,19 @@ private fun DetailSection(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AppText(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(2.dp))
-            Text(value, style = MaterialTheme.typography.bodyLarge)
+            AppText(value, style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(
+                AppText(
                     supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        TextButton(onClick = onAction) { Text(action) }
+        TextButton(onClick = onAction) { AppText(action) }
     }
 }
 
@@ -348,10 +353,10 @@ private fun EmojiDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Emojis") },
+        title = { AppText("Emojis") },
         text = {
             Column {
-                Text(
+                AppText(
                     "WhatsApp needs 1 to $MAX_EMOJIS emojis for every sticker. They power search and suggestions.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -368,7 +373,7 @@ private fun EmojiDialog(
                                 Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(emoji, style = MaterialTheme.typography.titleMedium)
+                                AppText(emoji, style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.width(6.dp))
                                 Icon(Icons.Rounded.Close, null, modifier = Modifier.size(12.dp))
                             }
@@ -398,7 +403,7 @@ private fun EmojiDialog(
                                 Color.Transparent
                             },
                         ) {
-                            Text(
+                            AppText(
                                 emoji,
                                 style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.padding(7.dp),
@@ -411,7 +416,7 @@ private fun EmojiDialog(
                     OutlinedTextField(
                         value = custom,
                         onValueChange = { custom = it.take(8) },
-                        label = { Text("Custom emoji") },
+                        label = { AppText("Custom emoji") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -423,7 +428,7 @@ private fun EmojiDialog(
                                 custom = ""
                             }
                         },
-                    ) { Text("Add") }
+                    ) { AppText("Add") }
                 }
             }
         },
@@ -431,9 +436,9 @@ private fun EmojiDialog(
             Button(
                 onClick = { onSave(selected) },
                 enabled = selected.isNotEmpty(),
-            ) { Text("Save") }
+            ) { AppText("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { AppText("Cancel") } },
     )
 }
 
@@ -447,23 +452,23 @@ private fun AltTextDialog(
     var text by remember { mutableStateOf(initial.take(limit)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Accessibility text") },
+        title = { AppText("Accessibility text") },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(limit) },
                     minLines = 3,
-                    label = { Text("Describe the sticker") },
-                    supportingText = { Text("${text.length}/$limit") },
+                    label = { AppText("Describe the sticker") },
+                    supportingText = { AppText("${text.length}/$limit") },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(text.trim()) }) { Text("Save") }
+            Button(onClick = { onSave(text.trim()) }) { AppText("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { AppText("Cancel") } },
     )
 }
 
@@ -494,8 +499,8 @@ fun PackDoctorSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pack doctor", style = MaterialTheme.typography.headlineSmall)
-                    Text(
+                    AppText("Pack doctor", style = MaterialTheme.typography.headlineSmall)
+                    AppText(
                         if (health?.ready == true) "Everything checks out" else "${health?.blockers?.size ?: 0} blocker(s)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -508,7 +513,7 @@ fun PackDoctorSheet(
                 ) {
                     Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Copy")
+                    AppText("Copy")
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -535,7 +540,7 @@ fun PackDoctorSheet(
                                 modifier = Modifier.size(22.dp),
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text(
+                            AppText(
                                 if (health?.ready == true) {
                                     "This pack can be imported by WhatsApp right now."
                                 } else {
@@ -582,7 +587,7 @@ fun PackDoctorSheet(
                             if (pack.lastSyncedVersion < 0) "never" else "v${pack.lastSyncedVersion}",
                         )
                         Spacer(Modifier.height(6.dp))
-                        Text(
+                        AppText(
                             "Bump happens automatically on every add, delete, reorder, tray or alt-text change. " +
                                 "WhatsApp re-fetches assets when the version changes.",
                             style = MaterialTheme.typography.bodySmall,
@@ -625,7 +630,7 @@ private fun IssueRow(level: IssueLevel, message: String) {
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
-            Text(message, style = MaterialTheme.typography.bodySmall)
+            AppText(message, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -638,7 +643,7 @@ private fun DoctorSection(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            AppText(title, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
             content()
         }
@@ -648,12 +653,12 @@ private fun DoctorSection(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun DoctorLine(label: String, value: String, monospace: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(
+        AppText(
             label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
+        AppText(
             value,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
@@ -679,8 +684,8 @@ private fun StickerDoctorRow(sticker: StickerCheck) {
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(sticker.fileName, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                Text(formatBytes(sticker.sizeBytes), style = MaterialTheme.typography.labelSmall)
+                AppText(sticker.fileName, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), translate = false)
+                AppText(formatBytes(sticker.sizeBytes), style = MaterialTheme.typography.labelSmall)
             }
             Spacer(Modifier.height(4.dp))
             val meta = if (sticker.animated) {
@@ -688,17 +693,17 @@ private fun StickerDoctorRow(sticker: StickerCheck) {
             } else {
                 "static"
             }
-            Text(
+            AppText(
                 "${sticker.width}\u00d7${sticker.height} \u00b7 $meta \u00b7 ${sticker.emojis.joinToString(" ")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (sticker.emojis.isEmpty()) {
-                Text("No emoji assigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                AppText("No emoji assigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             sticker.issues.forEach { issue ->
                 Spacer(Modifier.height(3.dp))
-                Text("\u2022 ${issue.message}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                AppText("\u2022 ${issue.message}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
     }

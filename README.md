@@ -5,6 +5,8 @@ into static or animated sticker packs and push them straight into WhatsApp.
 
 Built with Kotlin + Jetpack Compose. No account, no cloud, no third-party analytics.
 
+The app ships in **Argentine Spanish by default**, with an English switch in Settings (the change is instant).
+
 ---
 
 ## What it does
@@ -92,6 +94,7 @@ app/src/main/java/com/stickered/app/
 ├── provider/     StickerContentProvider (WhatsApp contract)
 ├── whatsapp/     intent + target discovery
 ├── ui/           AppViewModel, routes, theme, Home / Pack / Studio / Animated / Inbox / Settings
+│   └── i18n/     Argentine Spanish + English strings and the AppText translator
 └── MainActivity  Compose host + share-sheet intake
 ```
 
@@ -138,6 +141,7 @@ frame back out as a still image.
 ---
 
 ## Known constraints / notes
+- Argentine Spanish is the default; Settings → Idioma switches to English instantly and is persisted.
 - Animated WebP import is not supported (video/GIF only). Existing animated stickers can still be
   previewed and used as tray icons.
 - GIF decoding uses Android's legacy `Movie` decoder; unusual disposal-method GIFs may show artifacts.

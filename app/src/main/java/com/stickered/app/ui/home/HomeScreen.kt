@@ -1,5 +1,9 @@
 package com.stickered.app.ui.home
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -113,13 +117,13 @@ fun HomeScreen(app: AppViewModel, onOpenSettings: () -> Unit) {
             }
             item {
                 Column {
-                    Text(
+                    AppText(
                         "Stick it.",
                         style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
+                    AppText(
                         "Turn photos, videos and questionable screenshots into stickers for your chats.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -173,8 +177,8 @@ fun HomeScreen(app: AppViewModel, onOpenSettings: () -> Unit) {
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("New pack", style = MaterialTheme.typography.titleLarge)
-                            Text(
+                            AppText("New pack", style = MaterialTheme.typography.titleLarge)
+                            AppText(
                                 "Static stickers or animated clips",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.66f),
@@ -288,7 +292,7 @@ private fun BrandRow(inboxCount: Int, onOpenInbox: () -> Unit, onOpenSettings: (
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(
+        AppText(
             "Stickered",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Black,
@@ -296,7 +300,7 @@ private fun BrandRow(inboxCount: Int, onOpenInbox: () -> Unit, onOpenSettings: (
         Spacer(Modifier.weight(1f))
         Box {
             IconButton(onClick = onOpenInbox) {
-                Icon(Icons.Rounded.Inbox, contentDescription = "Inbox")
+                Icon(Icons.Rounded.Inbox, contentDescription = tr("Inbox"))
             }
             if (inboxCount > 0) {
                 Box(
@@ -308,7 +312,7 @@ private fun BrandRow(inboxCount: Int, onOpenInbox: () -> Unit, onOpenSettings: (
                         .background(MaterialTheme.colorScheme.tertiary),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    AppText(
                         inboxCount.coerceAtMost(9).toString(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF171614),
@@ -317,7 +321,7 @@ private fun BrandRow(inboxCount: Int, onOpenInbox: () -> Unit, onOpenSettings: (
             }
         }
         IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+            Icon(Icons.Rounded.Settings, contentDescription = tr("Settings"))
         }
     }
 }
@@ -337,14 +341,14 @@ private fun InboxBanner(count: Int, onOpen: () -> Unit) {
             Icon(Icons.Rounded.Inbox, null)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("$count shared ${if (count == 1) "item" else "items"} waiting", style = MaterialTheme.typography.titleSmall)
-                Text(
+                AppText("$count shared ${if (count == 1) "item" else "items"} waiting", style = MaterialTheme.typography.titleSmall)
+                AppText(
                     "Turn them into stickers in one go.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
                 )
             }
-            TextButton(onClick = onOpen) { Text("Open") }
+            TextButton(onClick = onOpen) { AppText("Open") }
         }
     }
 }
@@ -413,29 +417,29 @@ private fun PackCard(
                         ) {
                             Icon(
                                 Icons.Rounded.MoreVert,
-                                contentDescription = "Pack actions",
+                                contentDescription = tr("Pack actions"),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text("Add to WhatsApp") },
+                                text = { AppText("Add to WhatsApp") },
                                 leadingIcon = { Icon(Icons.Rounded.Share, null) },
                                 onClick = { menu = false; app.requestWhatsApp(pack) },
                             )
                             DropdownMenuItem(
-                                text = { Text("Rename") },
+                                text = { AppText("Rename") },
                                 leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                 onClick = { menu = false; onRename() },
                             )
                             DropdownMenuItem(
-                                text = { Text("Duplicate") },
+                                text = { AppText("Duplicate") },
                                 leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
                                 onClick = { menu = false; app.duplicatePack(pack) },
                             )
                             DropdownMenuItem(
-                                text = { Text("Delete") },
+                                text = { AppText("Delete") },
                                 leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                                 onClick = { menu = false; onDelete() },
                             )
@@ -444,8 +448,9 @@ private fun PackCard(
                 }
             }
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                Text(
+                AppText(
                     pack.name,
+                    translate = false,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -493,9 +498,9 @@ private fun EmptyPacks(onCreate: () -> Unit) {
             Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(28.dp), tint = Color(0xFF171614))
         }
         Spacer(Modifier.height(16.dp))
-        Text("No packs yet", style = MaterialTheme.typography.titleLarge)
+        AppText("No packs yet", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
-        Text(
+        AppText(
             "Your first masterpiece is one photo away.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -504,7 +509,7 @@ private fun EmptyPacks(onCreate: () -> Unit) {
         Button(onClick = onCreate) {
             Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Create a pack")
+            AppText("Create a pack")
         }
     }
 }
@@ -520,25 +525,25 @@ private fun CreatePackDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New pack") },
+        title = { AppText("New pack") },
         text = {
             Column {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(128) },
-                    label = { Text("Pack name") },
-                    placeholder = { Text("Reaction Pack") },
+                    label = { AppText("Pack name") },
+                    placeholder = { AppText("Reaction Pack") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Sticker type", style = MaterialTheme.typography.labelLarge)
+                AppText("Sticker type", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = type == PackType.STATIC,
                         onClick = { type = PackType.STATIC },
-                        label = { Text("Static") },
+                        label = { AppText("Static") },
                         leadingIcon = {
                             Icon(Icons.Rounded.Image, null, Modifier.size(FilterChipDefaults.IconSize))
                         },
@@ -546,14 +551,14 @@ private fun CreatePackDialog(
                     FilterChip(
                         selected = type == PackType.ANIMATED,
                         onClick = { type = PackType.ANIMATED },
-                        label = { Text("Animated") },
+                        label = { AppText("Animated") },
                         leadingIcon = {
                             Icon(Icons.Rounded.Movie, null, Modifier.size(FilterChipDefaults.IconSize))
                         },
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(
+                AppText(
                     if (type == PackType.STATIC) {
                         "Photos and still images. Each sticker is under 100 KB."
                     } else {
@@ -563,7 +568,7 @@ private fun CreatePackDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(18.dp))
-                Text("Card color", style = MaterialTheme.typography.labelLarge)
+                AppText("Card color", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(10.dp))
                 AccentSwatches(selected = accent, onSelect = { accent = it })
             }
@@ -572,10 +577,10 @@ private fun CreatePackDialog(
             Button(
                 onClick = { onCreate(name.ifBlank { "Untitled pack" }, type, accent) },
                 colors = ButtonDefaults.buttonColors(),
-            ) { Text("Create pack") }
+            ) { AppText("Create pack") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { AppText("Cancel") }
         },
     )
 }

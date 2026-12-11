@@ -1,5 +1,9 @@
 package com.stickered.app.ui.animated
 
+import com.stickered.app.ui.i18n.tr
+
+import com.stickered.app.ui.i18n.AppText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -80,11 +84,11 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
     if (pack == null || session == null || session.packId != route.packId) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Nothing loaded", style = MaterialTheme.typography.titleLarge)
+                AppText("Nothing loaded", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Pick a video or GIF from a pack to start.", style = MaterialTheme.typography.bodyMedium)
+                AppText("Pick a video or GIF from a pack to start.", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { app.back() }) { Text("Go back") }
+                Button(onClick = { app.back() }) { AppText("Go back") }
             }
         }
         return
@@ -103,12 +107,13 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { app.back() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(Icons.Rounded.ArrowBack, contentDescription = tr("Back"))
             }
             Column(Modifier.weight(1f)) {
-                Text("Animated sticker", style = MaterialTheme.typography.titleLarge)
-                Text(
+                AppText("Animated sticker", style = MaterialTheme.typography.titleLarge)
+                AppText(
                     pack.name,
+                    translate = false,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -135,7 +140,7 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(12.dp))
-                        Text("Reading clip\u2026", style = MaterialTheme.typography.bodyMedium)
+                        AppText("Reading clip\u2026", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -149,8 +154,8 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(error, style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { session.reload() }) { Text("Try again") }
+                        AppText(error, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { session.reload() }) { AppText("Try again") }
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -168,8 +173,8 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                 ) {
                     Column(Modifier.padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Trim clip", style = MaterialTheme.typography.titleSmall)
-                            Text(
+                            AppText("Trim clip", style = MaterialTheme.typography.titleSmall)
+                            AppText(
                                 "${formatTimecode(state.selectedMs)} selected",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -186,16 +191,16 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                             )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
+                            AppText(
                                 formatTimecode(state.trimStart),
                                 style = MaterialTheme.typography.labelMedium,
                             )
-                            Text(
+                            AppText(
                                 formatTimecode(state.trimEnd),
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         }
-                        Text(
+                        AppText(
                             "WhatsApp plays frame 0 first, so start on a clear pose. Max ${MAX_ANIMATION_MS / 1000} s.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -212,29 +217,29 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text("Framing", style = MaterialTheme.typography.titleSmall)
+                        AppText("Framing", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = state.fitMode == StickerEncoder.FitMode.FIT,
                                 onClick = { session.setFit(StickerEncoder.FitMode.FIT) },
-                                label = { Text("Fit with padding") },
+                                label = { AppText("Fit with padding") },
                             )
                             FilterChip(
                                 selected = state.fitMode == StickerEncoder.FitMode.CROP,
                                 onClick = { session.setFit(StickerEncoder.FitMode.CROP) },
-                                label = { Text("Crop to square") },
+                                label = { AppText("Crop to square") },
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Margin", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+                            AppText("Margin", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
                             Slider(
                                 value = state.margin.toFloat(),
                                 onValueChange = { value -> session.setMargin(value.roundToInt()) },
                                 valueRange = 0f..96f,
                                 modifier = Modifier.weight(1f),
                             )
-                            Text("${state.margin}px", style = MaterialTheme.typography.labelSmall)
+                            AppText("${state.margin}px", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -255,9 +260,9 @@ fun AnimatedScreen(app: AppViewModel, route: Route.Animated) {
                     ) {
                         Icon(Icons.Rounded.Speed, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Encode sticker")
+                        AppText("Encode sticker")
                     }
-                    Text(
+                    AppText(
                         "Adaptive ladder: 15 fps \u2192 8 fps, quality 78 \u2192 24, stopping under 500 KB.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -331,7 +336,7 @@ private fun PreviewPlayer(state: AnimatedUiState) {
                 if (current != null) {
                     Image(
                         bitmap = current.asImageBitmap(),
-                        contentDescription = "Animation preview",
+                        contentDescription = tr("Animation preview"),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
                     )
@@ -346,11 +351,11 @@ private fun PreviewPlayer(state: AnimatedUiState) {
                         if (state.previewLoading) {
                             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.height(8.dp))
-                            Text("Building preview\u2026", style = MaterialTheme.typography.labelSmall)
+                            AppText("Building preview\u2026", style = MaterialTheme.typography.labelSmall)
                         } else {
                             Icon(Icons.Rounded.Movie, null, modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
-                            Text("No preview frames", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            AppText("No preview frames", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -412,12 +417,12 @@ private fun PreviewPlayer(state: AnimatedUiState) {
             )
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
+                AppText(
                     "Preview \u00b7 ${frames.size} sampled frames",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
+                AppText(
                     "First quality pass",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -425,7 +430,7 @@ private fun PreviewPlayer(state: AnimatedUiState) {
             }
             if (state.estimatedBytes > ANIMATED_LIMIT_BYTES) {
                 Spacer(Modifier.height(4.dp))
-                Text(
+                AppText(
                     "Estimated over 500 KB. Trim a shorter window or crop harder before encoding.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
@@ -452,7 +457,7 @@ private fun ResultCard(
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Encoded", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                AppText("Encoded", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Pill(
                     if (result.overLimit) "Over cap" else "Ready",
                     container = if (result.overLimit) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
@@ -469,18 +474,18 @@ private fun ResultCard(
                     state.resultPreview?.let {
                         Image(
                             bitmap = it.asImageBitmap(),
-                            contentDescription = "Encoded first frame",
+                            contentDescription = tr("Encoded first frame"),
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
+                    AppText(
                         "${result.frameCount} frames \u00b7 ${formatTimecode(result.durationMs)}",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Text(
+                    AppText(
                         "${result.fps} fps \u00b7 quality ${result.quality} \u00b7 pass ${result.passIndex + 1}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -495,7 +500,7 @@ private fun ResultCard(
             }
             state.warning?.let {
                 Spacer(Modifier.height(10.dp))
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                AppText(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             Spacer(Modifier.height(12.dp))
             Button(
@@ -508,13 +513,13 @@ private fun ResultCard(
                 } else {
                     Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Add to $packName")
+                    AppText("Add to $packName")
                 }
             }
             TextButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.RestartAlt, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Re-encode with new settings")
+                AppText("Re-encode with new settings")
             }
         }
     }
