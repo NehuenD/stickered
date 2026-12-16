@@ -302,10 +302,6 @@ class PackRepository(
         store.cleanupStaging()
     }
 
-    fun updatePublisher(publisher: String) {
-        settings.update { it.copy(publisher = publisher.take(MAX_TEXT_CHARS)) }
-    }
-
     fun packDir(identifier: String): File = store.packDir(identifier)
 
     fun stickerFile(pack: StickerPack, sticker: Sticker): File = store.stickerFile(pack, sticker)

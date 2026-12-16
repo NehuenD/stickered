@@ -6,17 +6,42 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.iml
+*.hprof
+.kotlin/
 
 # IDE
 .idea/
-*.hprof
-.kotlin/
+*.ipr
+*.iws
+.vscode/
+*.code-workspace
+.fleet/
 
 # OS
 .DS_Store
 Thumbs.db
+Desktop.ini
+*~
+*.orig
+*.rej
 
 # Outputs
 *.apk
 *.aab
 *.ap_
+*.dex
+*.class
+app/release/
+
+# Secrets / signing
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+.env
+.env.*
+google-services.json

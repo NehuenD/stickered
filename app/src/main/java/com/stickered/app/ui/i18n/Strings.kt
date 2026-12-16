@@ -371,8 +371,6 @@ private val esArTranslations = mapOf(
         "Puede que WhatsApp todavía necesite 3 stickers. Podés agregar copias e intentar de nuevo.",
     "This pack already has 3 or more stickers" to "Este pack ya tiene 3 stickers o más",
     "Add at least one sticker" to "Agregá al menos un sticker",
-    "WhatsApp needs 3; we can complete it with copies when you send." to
-        "WhatsApp necesita 3; al enviar, lo completamos con copias.",
     "Add copies and send" to "Agregar copias y enviar",
     "Adding copies" to "Agregando copias",
     "Add at least one sticker first" to "Primero agregá al menos un sticker",
@@ -619,8 +617,6 @@ private val esArTranslations = mapOf(
     "Inbox cleared" to "Bandeja vaciada",
     "Share photos or videos to Stickered from Gallery, Chrome or any app to collect them here." to
         "Compartí fotos o videos a Stickered desde Galería, Chrome o cualquier app para juntarlos acá.",
-    "Photos" to "Fotos",
-    "Videos & GIFs" to "Videos y GIFs",
     "Auto: Shared stickers" to "Auto: Stickers compartidos",
     "Auto: Shared motion" to "Auto: Movimiento compartido",
     "Shared clip" to "Clip compartido",

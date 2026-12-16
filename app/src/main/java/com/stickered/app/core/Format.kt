@@ -9,8 +9,6 @@ fun formatBytes(bytes: Long): String = when {
     else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
-fun formatKb(bytes: Long): String = "${(bytes / 1024.0).let { if (it < 10) String.format(Locale.US, "%.1f", it) else it.toInt().toString() }} KB"
-
 fun formatDuration(ms: Long): String {
     val totalSeconds = (ms / 1000.0)
     return String.format(Locale.US, "%.1fs", totalSeconds)
@@ -34,6 +32,3 @@ fun sanitizeIdentifier(raw: String): String {
 fun sanitizePackName(raw: String): String = raw.replace(Regex("[\\p{Cntrl}]"), "").trim().take(MAX_TEXT_CHARS_FOR_NAME)
 
 private const val MAX_TEXT_CHARS_FOR_NAME = 128
-
-fun percentageOf(part: Long, whole: Long): Float =
-    if (whole <= 0L) 0f else (part.toFloat() / whole.toFloat()).coerceIn(0f, 1f)

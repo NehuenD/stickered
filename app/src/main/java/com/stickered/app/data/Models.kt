@@ -32,9 +32,7 @@ data class StickerPack(
     val lastSyncedVersion: Int = -1,
 ) {
     val isAnimated: Boolean get() = type == PackType.ANIMATED
-    val isReady: Boolean get() = stickers.size >= MIN_PACK
     val needsSync: Boolean get() = lastSyncedVersion != imageDataVersion
-    val countLabel: String get() = "${stickers.size}/$MAX_PACK"
 
     fun sticker(stickerId: String): Sticker? = stickers.firstOrNull { it.id == stickerId }
 

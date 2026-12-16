@@ -86,22 +86,6 @@ class InboxStore(context: Context) {
             item
         }
 
-    suspend fun intakeFile(file: File, mimeType: String): InboxItem? = withContext(Dispatchers.IO) {
-        val extension = extensionFor(mimeType, file.name)
-        val fileName = "${UUID.randomUUID()}.$extension"
-        val destination = File(dir, fileName)
-        if (!runCatching { file.copyTo(destination, overwrite = true) }.isSuccess) return@withContext null
-        val item = InboxItem(
-            id = UUID.randomUUID().toString(),
-            fileName = fileName,
-            mimeType = mimeType,
-            displayName = file.name,
-            addedAt = System.currentTimeMillis(),
-        )
-        persist(_items.value + item)
-        item
-    }
-
     fun remove(item: InboxItem) {
         fileFor(item).delete()
         persist(_items.value - item)

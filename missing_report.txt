@@ -1,8 +1,0 @@
-AA ::: AnimatedScreen.kt,StudioScreen.kt
-B ::: AnimatedScreen.kt
-Bump happens automatically on every add, delete, reorder, tray or alt-text change.  ::: PackSheets.kt
-Emoji ::: AnimatedScreen.kt
-Every pack is served to WhatsApp through the official ContentProvider contract.  ::: SettingsSheet.kt
-I ::: AnimatedScreen.kt
-Stickered ::: HomeScreen.kt,SettingsSheet.kt
-MISSING 7

@@ -89,38 +89,13 @@ class StudioDraft(
         return StudioDraft(width, height, newPixels, newCutout, newMask, rotation, !flipped)
     }
 
-    fun clearMask(): StudioDraft {
-        manualMask.fill(0)
-        return this
-    }
-
-    /** Approximate fraction of pixels that are transparent, used for a subtle warning. */
-    fun transparentRatio(): Float {
-        var transparent = 0
-        val step = (pixelCount / 4000).coerceAtLeast(1)
-        var checked = 0
-        var i = 0
-        while (i < pixelCount) {
-            val alpha = (pixels[i] ushr 24) and 0xFF
-            val cut = cutoutAlpha?.let { (it[i].toInt() and 0xFF) } ?: 255
-            if ((alpha * cut / 255) < 250) transparent++
-            checked++
-            i += step
-        }
-        return if (checked == 0) 0f else transparent.toFloat() / checked
-    }
-
     companion object {
         const val MAX_WORKING_DIMENSION = 900
 
         fun fromPixels(width: Int, height: Int, pixels: IntArray): StudioDraft =
             StudioDraft(width, height, pixels)
-
-        fun safeDimension(px: Int): Int = px.coerceIn(64, MAX_WORKING_DIMENSION)
     }
 }
-
-fun Float.clamp01(): Float = this.coerceIn(0f, 1f)
 
 fun textLayerDefaultSize(text: String): Float =
     (96f / (1f + text.length.coerceAtMost(24) * 0.04f)).roundToInt().toFloat().coerceIn(28f, 96f)

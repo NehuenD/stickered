@@ -8,10 +8,7 @@ val Ink = Color(0xFF171614)
 val Paper = Color(0xFFFBF7EF)
 val Lime = Color(0xFFD7FF3C)
 val Coral = Color(0xFFFF7A59)
-val Cobalt = Color(0xFF3D5AFE)
-val Mint = Color(0xFF5BE0C8)
 val Sand = Color(0xFFEFE8DA)
-val Smoke = Color(0xFF6E6A61)
 
 val LightColors = lightColorScheme(
     primary = Ink,

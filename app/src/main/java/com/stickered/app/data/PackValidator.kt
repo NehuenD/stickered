@@ -1,10 +1,8 @@
 package com.stickered.app.data
 
-import android.graphics.BitmapFactory
 import com.stickered.app.media.inspectWebp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 enum class IssueLevel { BLOCKER, WARNING }
 
@@ -36,7 +34,6 @@ data class PackHealth(
 ) {
     val ready: Boolean get() = issues.none { it.level == IssueLevel.BLOCKER } && stickers.none { it.hasBlocker }
     val blockers: List<ValidationIssue> get() = issues.filter { it.level == IssueLevel.BLOCKER }
-    val warnings: List<ValidationIssue> get() = issues.filter { it.level == IssueLevel.WARNING }
 }
 
 /** Mirrors the checks in WhatsApp/stickers StickerPackValidator. */
@@ -181,12 +178,5 @@ object PackValidator {
             trayWidth = trayWidth,
             trayHeight = trayHeight,
         )
-    }
-
-    fun decodeBounds(file: File): Pair<Int, Int>? {
-        if (!file.exists()) return null
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, options)
-        return if (options.outWidth > 0 && options.outHeight > 0) options.outWidth to options.outHeight else null
     }
 }

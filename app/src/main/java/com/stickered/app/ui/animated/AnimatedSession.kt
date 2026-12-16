@@ -188,17 +188,6 @@ class AnimatedSession(
         scheduleEstimate()
     }
 
-    fun panBase(deltaX: Float, deltaY: Float) {
-        if (_state.value.encoding) return
-        clearResult()
-        val state = _state.value
-        val nextX = (state.offsetX + deltaX).coerceIn(-320f, 320f)
-        val nextY = (state.offsetY + deltaY).coerceIn(-320f, 320f)
-        _state.value = state.copy(offsetX = nextX, offsetY = nextY)
-        schedulePreview()
-        scheduleEstimate()
-    }
-
     fun resetFraming() {
         if (_state.value.encoding) return
         clearResult()
@@ -343,29 +332,6 @@ class AnimatedSession(
             selectedImageId = null,
         )
         scheduleEstimate()
-    }
-
-    fun nudgeSelectedLayer(deltaX: Float, deltaY: Float) {
-        val state = _state.value
-        val dx = deltaX / 512f
-        val dy = deltaY / 512f
-        val image = state.selectedImage
-        val text = state.selectedText
-        when {
-            image != null -> updateImageOverlay(
-                image.copy(
-                    centerX = (image.centerX + dx).coerceIn(0f, 1f),
-                    centerY = (image.centerY + dy).coerceIn(0f, 1f),
-                ),
-            )
-            text != null -> updateTextLayer(
-                text.copy(
-                    x = (text.x + dx).coerceIn(0f, 1f),
-                    y = (text.y + dy).coerceIn(0f, 1f),
-                ),
-            )
-            else -> panBase(deltaX, deltaY)
-        }
     }
 
     fun transformPreview(deltaX: Float, deltaY: Float, zoom: Float) {

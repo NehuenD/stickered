@@ -10,7 +10,6 @@ import com.stickered.app.data.CANVAS_SIZE
 import com.stickered.app.media.StickerEncoder
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * Composes a StudioDraft into the final 512x512 sticker: alpha masks, rotation, transparent

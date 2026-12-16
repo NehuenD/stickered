@@ -177,7 +177,5 @@ class StickerContentProvider : ContentProvider() {
             "sticker_accessibility_text",
             "sticker_sound_file_name",
         )
-
-        fun authorityFor(packageName: String): String = "$packageName.stickercontentprovider"
     }
 }

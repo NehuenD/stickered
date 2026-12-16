@@ -10,8 +10,6 @@ fun webpFirstFrameStill(bytes: ByteArray): ByteArray? {
     val anmf = chunks.firstOrNull { it.fourCC == "ANMF" } ?: return bytes
     if (anmf.payloadSize < 16) return null
 
-    val frameX = RiffWebp.u24le(bytes, anmf.payloadOffset)
-    val frameY = RiffWebp.u24le(bytes, anmf.payloadOffset + 3)
     val frameW = RiffWebp.u24le(bytes, anmf.payloadOffset + 6) + 1
     val frameH = RiffWebp.u24le(bytes, anmf.payloadOffset + 9) + 1
     if (frameW <= 0 || frameH <= 0) return null
@@ -48,17 +46,6 @@ fun webpFirstFrameStill(bytes: ByteArray): ByteArray? {
     val payload = out.toByteArray()
     RiffWebp.writeU32le(payload, 4, (payload.size - 8).toLong())
     return payload
-}
-
-fun animatedWebpHasAlpha(bytes: ByteArray): Boolean {
-    if (!RiffWebp.isWebp(bytes)) return false
-    for (chunk in RiffWebp.chunks(bytes)) {
-        when (chunk.fourCC) {
-            "ALPH" -> return true
-            "VP8X" -> if (chunk.payloadSize >= 1 && (bytes[chunk.payloadOffset].toInt() and 0x10) != 0) return true
-        }
-    }
-    return false
 }
 
 private fun writeChunk(out: java.io.ByteArrayOutputStream, fourCC: String, payload: ByteArray) {

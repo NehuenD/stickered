@@ -7,6 +7,8 @@ Built with Kotlin + Jetpack Compose. No account, no cloud, no third-party analyt
 
 The app ships in **Argentine Spanish by default**, with an English switch in Settings (the change is instant).
 
+**Status:** Active · MIT licensed · Android 8.0+ (API 26+)
+
 ---
 
 ## What it does
@@ -117,27 +119,60 @@ On-device layout:
 Writes go to `staging/`, are validated, then atomically moved into the pack folder; `packs.json`
 is replaced atomically so the provider never serves a half-written pack.
 
+Top-level project docs: [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+[SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md), and [LICENSE](LICENSE). GitHub Actions
+runs the unit tests, debug build, and lint on pushes and pull requests.
+
 ---
 
 ## Build
 
-Requirements: JDK 17+, Android SDK 36, API 26+ device.
+Requirements: JDK 17+, Android SDK Platform 36 with Build-Tools 36.1.0, and an API 26+ device/emulator
+for manual testing.
 
-```powershell
-.\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:testDebugUnitTest
+Gradle locates the Android SDK through the `ANDROID_HOME` / `ANDROID_SDK_ROOT` environment variable,
+or through a local, untracked `local.properties` file:
+
+```properties
+# Windows (use forward slashes or escape backslashes)
+sdk.dir=C:/Android/Sdk
+# macOS / Linux
+# sdk.dir=/opt/android-sdk
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+From the project root, use `gradlew.bat` on Windows or `./gradlew` on macOS/Linux:
 
-Install:
+```powershell
+# Debug build
+.\gradlew.bat :app:assembleDebug
+
+# Unit tests
+.\gradlew.bat :app:testDebugUnitTest
+
+# Android lint
+.\gradlew.bat :app:lintDebug
+
+# Everything CI runs
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk` (application ID `com.stickered.app.debug`, so it can
+be installed alongside a release build).
+
+Install on a connected device:
 
 ```powershell
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+For a minified release build run `.\gradlew.bat :app:assembleRelease`; it produces an unsigned APK at
+`app/build/outputs/apk/release/app-release-unsigned.apk` that must be signed before distribution.
+
 The unit test suite round-trips real animated WebP frames through the muxer, then extracts the first
-frame back out as a still image.
+frame back out as a still image, and checks the Argentine Spanish / English translator.
+
+Never commit `local.properties`, APKs, keystores, or signing credentials. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for development and translation guidelines.
 
 ### Toolchain notes
 - AGP 8.13.2 / Gradle 8.14.3 / Kotlin 2.5.0 / Compose BOM 2026.06.01 (the newest Compose line that
@@ -171,3 +206,23 @@ The next quality step is smarter object matting:
 4. For hair and fur, consider a small on-device alpha-matting model (MODNet/U2Net-style TFLite)
    behind the same "Remove background" button.
 5. Cache masks per photo so the multi-photo queue can show a before/after toggle without rerunning inference.
+
+---
+
+## Contributing
+
+Contributions are welcome under the project's [MIT License](LICENSE). Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, build/test/lint commands, translation guidelines, and
+pull request expectations, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+To report a security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Release history is tracked in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Stickered is released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Stickered contributors.
+
+Stickered is an independent project and is not affiliated with or endorsed by WhatsApp or Meta.
+WhatsApp is a trademark of Meta Platforms, Inc.

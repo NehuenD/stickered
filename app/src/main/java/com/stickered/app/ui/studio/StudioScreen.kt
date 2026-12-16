@@ -5,9 +5,7 @@ import com.stickered.app.ui.i18n.tr
 import com.stickered.app.ui.i18n.AppText
 import com.stickered.app.ui.i18n.LocalStrings
 
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,18 +71,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stickered.app.core.formatBytes
-import com.stickered.app.data.PackType
 import com.stickered.app.media.StickerEncoder
 import com.stickered.app.studio.TextLayer
 import com.stickered.app.ui.AppViewModel
 import com.stickered.app.ui.Route
-import com.stickered.app.ui.components.BudgetMeter
 import com.stickered.app.ui.components.Checkerboard
 import com.stickered.app.ui.components.ConfirmDialog
 import com.stickered.app.ui.components.Pill

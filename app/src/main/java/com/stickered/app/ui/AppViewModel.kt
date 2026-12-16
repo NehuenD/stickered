@@ -4,31 +4,24 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stickered.app.StickeredApp
-import com.stickered.app.data.ANIMATED_LIMIT_BYTES
 import com.stickered.app.data.AppSettings
 import com.stickered.app.data.InboxItem
 import com.stickered.app.data.MAX_PACK
 import com.stickered.app.data.MIN_PACK
-import com.stickered.app.data.PACK_ACCENTS
-import com.stickered.app.data.PackException
 import com.stickered.app.data.PackStore
 import com.stickered.app.data.PackType
 import com.stickered.app.data.PackValidator
 import com.stickered.app.data.StickerPack
 import com.stickered.app.data.Sticker
-import com.stickered.app.data.TRAY_FILE_NAME
 import com.stickered.app.media.AnimatedEncoder
 import com.stickered.app.media.FrameSourceFactory
 import com.stickered.app.media.ImageOps
 import com.stickered.app.media.StickerEncoder
-import com.stickered.app.media.inspectWebp
-import com.stickered.app.studio.CutoutEngine
 import com.stickered.app.studio.StickerDraftFactory
 import com.stickered.app.ui.animated.AnimatedSession
 import com.stickered.app.ui.studio.StudioSession
@@ -37,16 +30,12 @@ import com.stickered.app.whatsapp.WhatsAppTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.UUID
 
 sealed interface Route {
     data object Home : Route
@@ -87,7 +76,6 @@ data class StudioQueueState(
     val revision: Int = 0,
 ) {
     val total: Int get() = uris.size
-    val hasNext: Boolean get() = index + 1 < total
     val remaining: Int get() = (total - index - 1).coerceAtLeast(0)
 }
 
@@ -111,10 +99,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _routes = MutableStateFlow<List<Route>>(listOf(Route.Home))
     val routes: StateFlow<List<Route>> = _routes.asStateFlow()
-
-    val canGoBack: StateFlow<Boolean> = routes
-        .map { it.size > 1 }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _message = MutableStateFlow<UiMessage?>(null)
     val message: StateFlow<UiMessage?> = _message.asStateFlow()
@@ -176,15 +160,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (_routes.value.size > 1) {
             _routes.value = _routes.value.dropLast(1)
         }
-    }
-
-    fun goHome() {
-        studioSession?.close()
-        studioSession = null
-        _studioQueue.value = null
-        animatedSession?.close()
-        animatedSession = null
-        _routes.value = listOf(Route.Home)
     }
 
     fun notify(text: String) {
