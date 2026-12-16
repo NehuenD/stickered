@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.math.max
@@ -68,6 +70,11 @@ class StudioSession(
     private val initialStyle: StudioStyle
     private var renderJob: Job? = null
     private var renderGeneration = 0
+    private var estimateJob: Job? = null
+    private var estimateGeneration = 0
+    private val artMutex = Mutex()
+    private var cachedArt: Bitmap? = null
+    private var cachedArtKey: String? = null
 
     init {
         val working = StickerDraftFactory.downscale(seed, StudioDraft.MAX_WORKING_DIMENSION)
@@ -92,7 +99,8 @@ class StudioSession(
         get() = if (packType == PackType.ANIMATED) ANIMATED_LIMIT_BYTES else STATIC_LIMIT_BYTES
 
     init {
-        scheduleRender(immediate = true)
+        schedulePreview(immediate = true)
+        scheduleEstimate(immediate = true)
     }
 
     fun setTool(tool: StudioTool) {
@@ -109,7 +117,8 @@ class StudioSession(
 
     fun updateStyle(transform: (StudioStyle) -> StudioStyle) {
         _state.value = _state.value.copy(style = transform(_state.value.style), dirty = true)
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun rotateClockwise() {
@@ -118,7 +127,8 @@ class StudioSession(
             dirty = true,
             revision = _state.value.revision + 1,
         )
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun flipHorizontal() {
@@ -127,13 +137,15 @@ class StudioSession(
             dirty = true,
             revision = _state.value.revision + 1,
         )
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun resetMask() {
         _state.value.draft.manualMask.fill(0)
         _state.value = _state.value.copy(revision = _state.value.revision + 1, dirty = true)
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun clearCutout() {
@@ -144,7 +156,8 @@ class StudioSession(
             dirty = true,
             revision = _state.value.revision + 1,
         )
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun paint(normalizedX: Float, normalizedY: Float, restore: Boolean) {
@@ -170,7 +183,8 @@ class StudioSession(
             }
         }
         _state.value = state.copy(revision = state.revision + 1, dirty = true)
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     fun applyCutout() {
@@ -204,7 +218,8 @@ class StudioSession(
             } finally {
                 if (!source.isRecycled) source.recycle()
             }
-            scheduleRender()
+            schedulePreview()
+        scheduleEstimate()
         }
     }
 
@@ -225,7 +240,8 @@ class StudioSession(
             tool = StudioTool.TEXT,
             dirty = true,
         )
-        scheduleRender()
+        schedulePreview(immediate = true)
+        scheduleEstimate()
     }
 
     fun updateText(layer: TextLayer) {
@@ -235,7 +251,8 @@ class StudioSession(
             ),
             dirty = true,
         )
-        scheduleRender()
+        schedulePreview(immediate = true)
+        scheduleEstimate()
     }
 
     fun selectText(id: String?) {
@@ -248,7 +265,8 @@ class StudioSession(
             selectedTextId = null,
             dirty = true,
         )
-        scheduleRender()
+        schedulePreview(immediate = true)
+        scheduleEstimate()
     }
 
     fun moveSelectedText(x: Float, y: Float) {
@@ -268,7 +286,8 @@ class StudioSession(
             ),
             dirty = true,
         )
-        scheduleRender()
+        schedulePreview()
+        scheduleEstimate()
     }
 
     suspend fun save(): Result<StickerPack> = runCatching {
@@ -296,22 +315,69 @@ class StudioSession(
 
     fun close() {
         renderJob?.cancel()
+        estimateJob?.cancel()
     }
 
-    private fun scheduleRender(immediate: Boolean = false) {
+    /** Redraws the preview. Text-only edits hit the cached artwork and finish almost instantly. */
+    private fun schedulePreview(immediate: Boolean = false) {
         renderJob?.cancel()
         val generation = ++renderGeneration
         renderJob = scope.launch {
-            if (!immediate) delay(70)
+            delay(if (immediate) 8L else 70L)
             val snapshot = _state.value
+            val art = ensureArtwork(snapshot)
             val bitmap = withContext(Dispatchers.Default) {
-                StickerRenderer.compose(snapshot.draft, snapshot.style)
-            }
-            val size = withContext(Dispatchers.Default) {
-                StickerEncoder.quickSizeEstimate(bitmap)
+                StickerRenderer.copyWithText(art, snapshot.style.textLayers)
             }
             if (generation != renderGeneration) return@launch
-            _state.value = _state.value.copy(preview = bitmap, estimatedBytes = size)
+            _state.value = _state.value.copy(preview = bitmap)
+        }
+    }
+
+    /** Size readout is intentionally debounced: WebP compression is far heavier than drawing. */
+    private fun scheduleEstimate(immediate: Boolean = false) {
+        estimateJob?.cancel()
+        val generation = ++estimateGeneration
+        estimateJob = scope.launch {
+            delay(if (immediate) 0L else 450L)
+            val snapshot = _state.value
+            val art = ensureArtwork(snapshot)
+            val full = withContext(Dispatchers.Default) {
+                StickerRenderer.copyWithText(art, snapshot.style.textLayers)
+            }
+            val size = withContext(Dispatchers.Default) {
+                StickerEncoder.quickSizeEstimate(full)
+            }
+            full.recycle()
+            if (generation != estimateGeneration) return@launch
+            _state.value = _state.value.copy(estimatedBytes = size)
+        }
+    }
+
+    private fun artworkKey(snapshot: StudioUiState): String {
+        val s = snapshot.style
+        return "${snapshot.revision}|${s.margin}|${s.fitMode}|${s.contentScale}|${s.offsetX}|${s.offsetY}|" +
+            "${s.trimEdges}|${s.outlineEnabled}|${s.outlineWidth}|${s.outlineColor}|" +
+            "${s.shadowEnabled}|${s.shadowColor}|${s.shadowOffset}"
+    }
+
+    /** Cached 512 artwork without text; rebuilt only when pixels or non-text style change. */
+    private suspend fun ensureArtwork(snapshot: StudioUiState): Bitmap = artMutex.withLock {
+        val key = artworkKey(snapshot)
+        val existing = cachedArt
+        if (existing != null && cachedArtKey == key && !existing.isRecycled) {
+            existing
+        } else {
+            val art = withContext(Dispatchers.Default) {
+                StickerRenderer.composeArtwork(snapshot.draft, snapshot.style)
+            }
+            // Only cache if this artwork still matches the current state; a stale job finishing
+            // late must never overwrite newer base artwork for subsequent text edits.
+            if (artworkKey(_state.value) == key) {
+                cachedArt = art
+                cachedArtKey = key
+            }
+            art
         }
     }
 }

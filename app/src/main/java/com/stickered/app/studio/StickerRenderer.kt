@@ -22,6 +22,15 @@ object StickerRenderer {
     private const val FAR = 1e9f
 
     fun compose(draft: StudioDraft, style: StudioStyle, includeText: Boolean = true): Bitmap {
+        val out = composeArtwork(draft, style)
+        if (includeText && style.textLayers.isNotEmpty()) {
+            drawTextLayers(Canvas(out), style.textLayers)
+        }
+        return out
+    }
+
+    /** Base artwork only (no text layers); cached by the studio while text is being edited. */
+    fun composeArtwork(draft: StudioDraft, style: StudioStyle): Bitmap {
         val raw = buildBaseBitmap(draft)
         val base = if (style.trimEdges) {
             val trimmed = com.stickered.app.media.ImageOps.trimTransparent(raw)
@@ -56,9 +65,17 @@ object StickerRenderer {
         }
         canvas.drawBitmap(art, 0f, 0f, null)
         art.recycle()
+        return out
+    }
 
-        if (includeText && style.textLayers.isNotEmpty()) {
-            drawTextLayers(canvas, style.textLayers)
+    /** Fast path for text edits: copy the cached artwork and redraw only the text on top. */
+    fun copyWithText(artwork: Bitmap, textLayers: List<TextLayer>): Bitmap {
+        val out = artwork.copy(Bitmap.Config.ARGB_8888, true)
+            ?: Bitmap.createBitmap(artwork.width, artwork.height, Bitmap.Config.ARGB_8888).also {
+                Canvas(it).drawBitmap(artwork, 0f, 0f, null)
+            }
+        if (textLayers.isNotEmpty()) {
+            drawTextLayers(Canvas(out), textLayers)
         }
         return out
     }
