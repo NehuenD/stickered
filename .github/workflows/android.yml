@@ -23,8 +23,6 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub-hosted ubuntu runners include the Android SDK and set ANDROID_HOME.
       - name: Run unit tests, assemble debug, and lint
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon
